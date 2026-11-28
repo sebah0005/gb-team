@@ -20,7 +20,17 @@ Web: https://sebah0005.github.io/gb-team/ (se puede instalar como app en el móv
 | `supabase/2_socios.sql` | Lista de correos permitidos y alta automática del perfil al registrarse. |
 | `supabase/3_datos_iniciales.sql` | Opcional: proyectos, tareas e ideas del prototipo. |
 | `supabase/4_mejoras.sql` | v0.5: hilos, editar/borrar mensajes, comentarios en ideas, fijados, socios pendientes y límite del asistente. |
+| `supabase/5_claude_api.sql` | v0.6: claves personales, sesiones de trabajo y la conexión para que el Claude de cada socio lea y actualice GB Team. |
 | `supabase/functions/asistente/index.ts` | Función del asistente Claude. |
+| `claude/actualizar-gbteam/SKILL.md` | Habilidad para Claude Code / app de Claude: "actualiza GB Team". |
+
+## Actualizar GB Team desde tu Claude
+
+1. En GB Team → **Ajustes → Conecta tu Claude**, crea tu clave y ejecuta en una terminal el comando que te muestra (la guarda en `~/.gbteam/token`).
+2. Instala la habilidad: copia la carpeta `claude/actualizar-gbteam` en `~/.claude/skills/` (Windows: `%USERPROFILE%\.claude\skills\`).
+3. Al terminar una sesión de trabajo, dile a Claude: **"actualiza GB Team"**. Lee el estado del equipo, marca las tareas hechas, crea las nuevas, añade ideas, decisiones o fechas y deja el resumen en el proyecto → **Sesiones**. Los porcentajes se recalculan solos.
+
+Si usas Claude en la web o en el móvil (sin acceso a tu ordenador): en GB Team → proyecto → Sesiones, pulsa **"Instrucciones para Claude"**, pégalas en tu chat y luego pega el JSON que te devuelva en **"Pegar informe"**.
 
 Los correos reales de los socios no se guardan en este repositorio: se escriben solo en el SQL Editor de Supabase.
 
