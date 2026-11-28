@@ -62,7 +62,7 @@ Reglas:
 - `proyectos_nuevos`: solo si empieza un proyecto que todavía no existe en `proyectos`. Se crea activo con esas fases (en orden). Después puedes poner su **nombre** en `proyecto` y en las tareas del mismo informe. Si ya existe uno con ese nombre, no se duplica.
 - **Tareas que ya existen → `tareas_actualizar` con su `id`.** No crees una tarea nueva si ya hay una parecida.
 - `estado`: `por hacer`, `en progreso`, `en revisión` o `hecho`. Marca "hecho" solo lo que de verdad quedó terminado.
-- `tareas_nuevas`: lo que quedó pendiente o surgió en la sesión. `responsable` es la clave del socio (`seb`, `max`, `jes`, `s4`…); si no se dice, se asigna a quien envía. `fase` es el número (1, 2…) o parte del nombre; si se omite, va a la fase actual.
+- `tareas_nuevas`: lo que quedó pendiente o surgió en la sesión. `responsable` es la clave del socio (`seb`, `max`, `jes`, `jos`…); si no se dice, se asigna a quien envía. `fase` es el número (1, 2…) o parte del nombre; si se omite, va a la fase actual.
 - Puedes cambiar también `titulo`, `responsable`, `fecha` o `fase` de una tarea existente en `tareas_actualizar`.
 - Fechas en formato `AAAA-MM-DD`.
 - **No inventes trabajo** ni marques tareas de otros socios como hechas si no se trabajaron en esta sesión.
