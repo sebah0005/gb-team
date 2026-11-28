@@ -1427,10 +1427,11 @@ async function enter(session){
   ONLINE.add(me);applyPresence();loadNotifPrefs();initUnread();
   state.asist=lsGet('asist',state.asist);
   sb.rpc('assistant_uses_today').then(({data})=>{if(typeof data==='number'){state.uses=data;if(R.view==='asistente')safeRender();}});
-  hideGate();render();startRealtime();registerSW();setTimeout(reminderTick,5000);
+  hideGate();render();startRealtime();setTimeout(reminderTick,5000);
 }
 async function boot(){
   if(!window.supabase||!CFG.supabaseUrl||!CFG.supabaseKey){gate(`<p class="muted">Falta conectar Supabase.</p><p class="sm muted">${!window.supabase?'No se pudo cargar la librería de Supabase. Revisa tu conexión a internet.':'Rellena <code>config.js</code> con la URL y la clave del proyecto.'}</p>`);return;}
+  registerSW();
   sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{flowType:'pkce'}});
   sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.reload();});
   const {data:{session}}=await sb.auth.getSession();
