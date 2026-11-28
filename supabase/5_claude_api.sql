@@ -67,7 +67,7 @@ language sql immutable set search_path = '' as $$
 $$;
 
 create or replace function public.gb_proj(v text) returns text
-language sql stable security definer set search_path = '' as $$
+language sql volatile security definer set search_path = '' as $$
   select id from public.projects
   where status <> 'archived' and v is not null and trim(v) <> ''
     and (id = lower(trim(v)) or lower(name) = lower(trim(v)) or lower(name) like '%' || lower(trim(v)) || '%')
@@ -76,7 +76,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 create or replace function public.gb_who(v text, def text) returns text
-language sql stable security definer set search_path = '' as $$
+language sql volatile security definer set search_path = '' as $$
   select coalesce((
     select handle from public.allowed_members
     where v is not null and (handle = lower(trim(v)) or lower(name) = lower(trim(v)) or lower(name) like lower(trim(v)) || '%')
@@ -85,7 +85,7 @@ $$;
 
 -- Fase actual = la primera que no está terminada (igual que en la app)
 create or replace function public.gb_cur_phase(p text) returns int
-language plpgsql stable security definer set search_path = '' as $$
+language plpgsql volatile security definer set search_path = '' as $$
 declare n int; i int;
 begin
   select coalesce(jsonb_array_length(phases), 0) into n from public.projects where id = p;
@@ -101,7 +101,7 @@ end $$;
 
 -- Fase pedida: número (1, 2, 3…) o parte del nombre; si no, la actual
 create or replace function public.gb_phase(p text, v jsonb) returns int
-language plpgsql stable security definer set search_path = '' as $$
+language plpgsql volatile security definer set search_path = '' as $$
 declare n int; i int; nm text;
 begin
   select coalesce(jsonb_array_length(phases), 0) into n from public.projects where id = p;
@@ -118,7 +118,7 @@ end $$;
 
 -- Avance de un proyecto: media del % de cada fase (igual que en la app)
 create or replace function public.gb_progress(p text) returns int
-language sql stable security definer set search_path = '' as $$
+language sql volatile security definer set search_path = '' as $$
   select coalesce(round(avg(case when x.total = 0 then 0 else x.done * 100.0 / x.total end))::int, 0)
   from (
     select (select count(*) from public.tasks t where t.project = p and t.phase = i) as total,
@@ -148,7 +148,7 @@ end $$;
 
 -- ---------- estado del equipo (lo que lee Claude antes de actualizar) ----------
 create or replace function public.gb_state_for(k text) returns jsonb
-language sql stable security definer set search_path = '' as $$
+language sql volatile security definer set search_path = '' as $$
   select jsonb_build_object(
     'hoy', current_date,
     'yo', (select jsonb_build_object('clave', handle, 'nombre', name) from public.profiles where handle = k),
