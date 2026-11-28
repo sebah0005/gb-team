@@ -1,38 +1,49 @@
 # GB Team
 
-Hub de comunicación de la asociación: inicio, chat en tiempo real, ideas con votos, tareas, calendario, proyectos con fases, notas y archivos.
+Hub de comunicación de la asociación: chat en tiempo real con hilos, ideas con votos y comentarios, tareas, calendario, proyectos con fases, notas, archivos y un asistente con Claude.
 
-Web: https://sebah0005.github.io/gb-team/
+Web: https://sebah0005.github.io/gb-team/ (se puede instalar como app en el móvil y en el ordenador).
 
 ## Cómo funciona
 
-- **Página:** `index.html`, publicada con GitHub Pages desde la rama `main`.
+- **Página:** `index.html`, publicada con GitHub Pages desde la rama `main`. `manifest.webmanifest`, `sw.js` e `icons/` la hacen instalable.
 - **Datos:** Supabase (base de datos, inicio de sesión, tiempo real y archivos). La conexión está en `config.js`.
   La clave de `config.js` es la *publishable*, pensada para ir en la web. Lo que protege los datos son las reglas de seguridad (RLS).
-- **Acceso:** cada socio crea su cuenta desde la app con "Crear mi cuenta". Solo funcionan los correos que estén en la lista de socios (`public.allowed_members`).
+- **Acceso:** cada socio crea su cuenta desde la app con "Crear mi cuenta". Solo funcionan los correos de la lista de socios (`public.allowed_members`).
+- **Asistente:** la función `supabase/functions/asistente` llama a Claude con la clave de Anthropic guardada como secreto en Supabase (nunca en la web). Máximo 30 preguntas por socio y día.
 
 ## Archivos de Supabase
 
 | Archivo | Para qué |
 |---|---|
-| `supabase/1_esquema.sql` | Tablas, seguridad, tiempo real y almacenamiento. Se ejecuta una vez. |
+| `supabase/1_esquema.sql` | Tablas, seguridad, tiempo real y almacenamiento. |
 | `supabase/2_socios.sql` | Lista de correos permitidos y alta automática del perfil al registrarse. |
-| `supabase/3_datos_iniciales.sql` | Opcional: proyectos, tareas e ideas de ejemplo del prototipo. |
+| `supabase/3_datos_iniciales.sql` | Opcional: proyectos, tareas e ideas del prototipo. |
+| `supabase/4_mejoras.sql` | v0.5: hilos, editar/borrar mensajes, comentarios en ideas, fijados, socios pendientes y límite del asistente. |
+| `supabase/functions/asistente/index.ts` | Función del asistente Claude. |
 
 Los correos reales de los socios no se guardan en este repositorio: se escriben solo en el SQL Editor de Supabase.
 
 ## Añadir un socio
 
-En Supabase → SQL Editor:
+Jesús y el socio 4 ya están en la lista con un correo provisional. Cuando tengas su correo, en Supabase → SQL Editor:
+
+```sql
+update public.allowed_members set email = 'correo-real@gmail.com' where handle = 'jes';
+-- y para el 4.º, cambia también su nombre:
+update public.allowed_members set email = 'otro@gmail.com', name = 'Nombre', ini = 'No' where handle = 's4';
+```
+
+Para alguien nuevo:
 
 ```sql
 insert into public.allowed_members (email, handle, name, ini, hex)
-values ('correo@ejemplo.com', 'jes', 'Jesús', 'Je', '#cfcfd5');
+values ('correo@gmail.com', 'ana', 'Ana', 'An', '#b8b8c0');
 ```
 
-Después, esa persona entra en la web y pulsa "Crear mi cuenta".
+Después, esa persona entra en la web y pulsa "Crear mi cuenta". Cuando estéis todos, conviene cerrar el registro (Authentication → "Allow new users to sign up" desactivado).
 
 ## Límites del plan gratis
 
 - Archivos: 1 GB en total y 50 MB por archivo.
-- El asistente Claude todavía responde con textos de ejemplo.
+- Los avisos llegan mientras la app está abierta (aunque sea en segundo plano); no hay avisos con la app completamente cerrada.
