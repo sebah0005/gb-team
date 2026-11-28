@@ -45,6 +45,7 @@ Repasa lo que se hizo en esta conversación (y, si aplica, en el repositorio: co
 {
   "proyecto": "roblox",
   "resumen": "Qué se hizo, en 2 a 6 frases claras.",
+  "proyectos_nuevos": [ { "nombre": "…", "descripcion": "…", "fases": ["Diseño", "Desarrollo", "Lanzamiento"], "responsables": ["seb"] } ],
   "horas": 2.5,
   "tareas_actualizar": [ { "id": 12, "estado": "hecho" } ],
   "tareas_nuevas": [ { "titulo": "…", "responsable": "seb", "fecha": "2026-12-05", "fase": 2 } ],
@@ -58,6 +59,7 @@ Repasa lo que se hizo en esta conversación (y, si aplica, en el repositorio: co
 Reglas:
 - Solo `resumen` es obligatorio. Omite las listas vacías.
 - `proyecto` es el `id` o el nombre del proyecto principal de la sesión.
+- `proyectos_nuevos`: solo si empieza un proyecto que todavía no existe en `proyectos`. Se crea activo con esas fases (en orden). Después puedes poner su **nombre** en `proyecto` y en las tareas del mismo informe. Si ya existe uno con ese nombre, no se duplica.
 - **Tareas que ya existen → `tareas_actualizar` con su `id`.** No crees una tarea nueva si ya hay una parecida.
 - `estado`: `por hacer`, `en progreso`, `en revisión` o `hecho`. Marca "hecho" solo lo que de verdad quedó terminado.
 - `tareas_nuevas`: lo que quedó pendiente o surgió en la sesión. `responsable` es la clave del socio (`seb`, `max`, `jes`, `s4`…); si no se dice, se asigna a quien envía. `fase` es el número (1, 2…) o parte del nombre; si se omite, va a la fase actual.

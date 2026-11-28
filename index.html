@@ -1637,6 +1637,7 @@ const GB_FORMAT=`FORMATO DEL INFORME DE SESIÓN DE GB TEAM (JSON):
 {
   "proyecto": "id o nombre del proyecto principal de la sesión",
   "resumen": "Qué se hizo, en 2 a 6 frases claras (obligatorio)",
+  "proyectos_nuevos": [ { "nombre": "…", "descripcion": "…", "fases": ["Diseño","Desarrollo","Lanzamiento"], "responsables": ["seb"] } ],
   "horas": 2.5,
   "tareas_actualizar": [ { "id": 12, "estado": "hecho" } ],
   "tareas_nuevas": [ { "titulo": "…", "responsable": "seb", "fecha": "2026-12-05", "fase": 2, "estado": "por hacer" } ],
@@ -1653,6 +1654,7 @@ REGLAS:
 - "fase" es el número de fase (1, 2, 3…) o parte de su nombre; si no se indica, va a la fase actual.
 - Fechas en formato AAAA-MM-DD.
 - No inventes trabajo: incluye solo lo que de verdad se hizo o se decidió en la sesión.
+- "proyectos_nuevos" solo si de verdad empieza un proyecto que no existe; después puedes usar su nombre en "proyecto" y en las tareas.
 - No se pueden borrar cosas con el informe.`;
 async function copyPrompt(){
   let st='';try{const {data,error}=await sb.rpc('gb_my_state');if(error)throw error;st=JSON.stringify(data,null,1);}catch(e){toast('Falta aplicar la mejora 5 en Supabase');return;}
