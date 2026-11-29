@@ -301,6 +301,8 @@ h1,h2,h3{font-family:var(--f-display);margin:0;font-weight:500;letter-spacing:-.
 .life li:nth-child(4) .pxf{color:var(--acc)}
 .life .sm{color:var(--faint);font-size:11.5px}
 .ideas{display:flex;flex-direction:column;gap:12px}
+.ideas-proj{display:flex;flex-direction:column;gap:10px}
+.ideas-proj+.ideas-proj{margin-top:10px}
 .idea{display:flex;gap:16px;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 .vote{flex:none;width:52px;height:62px;border-radius:12px;border:1px solid var(--line-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted)}
 .vote .pxf{font-size:14px;color:var(--text)}
@@ -996,7 +998,7 @@ const TITLES={inicio:'Inicio',chat:'Chat general',ideas:'Ideas',tareas:'Tareas',
 const STAGE_NAMES=['Boceto','Prototipo','Beta','Listo'];
 const QUIPS=['miau.','sudo dame-comida','uso arch, btw','compilando ronroneos…','git commit -m "siesta"','404: croquetas no encontradas','rm -rf /pendientes ✓','ya casi, ya casi'];
 
-const state={me:null,folder:null,tf:'todas',tp:'todas',ideaSort:'votos',ideaForm:false,adding:false,evForm:false,cy:new Date().getFullYear(),cm:new Date().getMonth(),note:0,uses:0,athinking:false,
+const state={me:null,folder:null,tf:'todas',tp:'todas',ideaSort:'votos',ideaForm:false,ideaTab:'nuevos',ideaProj:'todos',adding:false,evForm:false,cy:new Date().getFullYear(),cm:new Date().getMonth(),note:0,uses:0,athinking:false,
  asist:[{bot:true,text:'Hola. De momento respondo con respuestas de ejemplo: todavía no estoy conectado a Claude de verdad.'}],
  unread:{},drafts:{},typing:null,pets:0,bellRead:false,tpl:'videojuego',qsel:0,qitems:[],uploads:[]};
 let R={view:'inicio'};
@@ -1087,17 +1089,32 @@ function viewChat(key){
   <div class="row"><button type="button" class="icon-btn sm" data-act="attach" aria-label="Adjuntar archivo">${ic('clip')}</button><button type="button" class="icon-btn sm" data-act="emoji" aria-label="Insertar emoji">${ic('smile')}</button><button type="button" class="icon-btn sm" data-act="at" aria-label="Mencionar">@</button><span class="hint">@ para mencionar · /llamada crea una sala · pasa el ratón por un mensaje para responder en hilo</span><button class="btn fill sm send" type="submit">${ic('send')}Enviar</button></div></form></div>`;
 }
 
+function ideaCard(i){const v=i.votes.length,has=i.votes.includes(state.me),need=NEED(),ready=v>=need,pp=i.proj&&proj(i.proj);
+  return `<article class="idea"><button class="vote ${has?'on':''}" data-act="vote" data-id="${i.id}" aria-pressed="${has}" aria-label="${has?'Quitar voto':'Votar'}">${ic('chevup')}<span class="pxf">${v}</span></button>
+   <div class="idea-b"><h3>${esc(i.t)}</h3><p class="muted">${esc(i.d)}</p><div class="idea-m">${av(i.by,22)}<span class="sm muted">Propuesta de ${esc(usr(i.by).name)} · ${i.ago}</span>${pp?`<a class="pill sage" href="#${pp.id}-resumen">${esc(pp.name)}</a>`:''}${i.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>
+   <div class="idea-f"><span class="stack">${i.votes.map(id=>av(id,22)).join('')}</span><span class="sm muted grow">${ready?(i.proj?'Lista para pasar a tareas':'Lista para ser proyecto'):`Faltan ${need-v} ${need-v===1?'voto':'votos'}`}</span>${i.by===state.me?`<button class="icon-btn sm" data-act="idea-edit" data-id="${i.id}" aria-label="Editar idea">${ic('edit')}</button>`:''}<button class="btn sm" data-act="comment" data-id="${i.id}" aria-label="Comentarios">${ic('msq')}${(COMMENTS[i.id]||[]).length}</button>${i.proj?`<button class="btn sm ${ready?'fill':''}" data-act="idea-task" data-id="${i.id}" ${ready?'':'disabled'}>Pasar a tareas</button>`:`<button class="btn sm ${ready?'fill':''}" data-act="convert" data-id="${i.id}" ${ready?'':'disabled'}>Convertir en proyecto</button>`}</div></div></article>`;}
 function viewIdeas(){
-  const list=[...IDEAS].sort((a,b)=>state.ideaSort==='votos'?b.votes.length-a.votes.length:b.id-a.id);
-  const life=[['Idea',IDEAS.filter(i=>i.votes.length<2).length,'propuestas'],['Votación',IDEAS.filter(i=>i.votes.length>=2).length,'con apoyo'],['Pendiente',PENDING.length,'aprobados'],['Activo',PROJECTS.length,'en marcha'],['Archivado',ARCHIVED.length,'terminados']];
-  return `<div class="page"><div class="page-h"><div><h2>Tablero de ideas</h2><p class="muted sm">Una idea puede pasar a proyecto cuando tiene ${NEED()} ${NEED()===1?'voto':'votos'} (la mayoría de los socios con cuenta, máximo 3).</p></div>
-  <div class="row gap wrap"><div class="seg-ctl">${[['votos','Más votadas'],['nuevas','Más nuevas']].map(([k,l])=>`<button class="${state.ideaSort===k?'on':''}" data-act="isort" data-k="${k}">${l}</button>`).join('')}</div><button class="btn fill sm" data-act="idea-new">${ic('plus')}Nueva idea</button></div></div>
-  <ol class="life" aria-label="Ciclo de vida de un proyecto">${life.map(([l,n,s])=>`<li><b>${l}</b><span class="pxf">${n}</span><span class="sm">${s}</span></li>`).join('')}</ol>
-  ${state.ideaForm?`<form class="card iform" data-form="idea"><h3>Nueva idea</h3><input id="idea-t" placeholder="Título de la idea" required aria-label="Título de la idea"><textarea id="idea-d" rows="3" placeholder="¿De qué trata y por qué vale la pena?" aria-label="Descripción"></textarea><div class="row gap"><button class="btn fill sm" type="submit">Publicar idea</button><button class="btn sm" type="button" data-act="idea-cancel">Cancelar</button></div></form>`:''}
-  <div class="ideas">${list.map(i=>{const v=i.votes.length,has=i.votes.includes(state.me),need=NEED(),ready=v>=need;
-   return `<article class="idea"><button class="vote ${has?'on':''}" data-act="vote" data-id="${i.id}" aria-pressed="${has}" aria-label="${has?'Quitar voto':'Votar'}">${ic('chevup')}<span class="pxf">${v}</span></button>
-   <div class="idea-b"><h3>${esc(i.t)}</h3><p class="muted">${esc(i.d)}</p><div class="idea-m">${av(i.by,22)}<span class="sm muted">Propuesta de ${esc(usr(i.by).name)} · ${i.ago}</span>${i.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>
-   <div class="idea-f"><span class="stack">${i.votes.map(id=>av(id,22)).join('')}</span><span class="sm muted grow">${ready?'Lista para ser proyecto':`Faltan ${need-v} ${need-v===1?'voto':'votos'}`}</span>${i.by===state.me?`<button class="icon-btn sm" data-act="idea-edit" data-id="${i.id}" aria-label="Editar idea">${ic('edit')}</button>`:''}<button class="btn sm" data-act="comment" data-id="${i.id}" aria-label="Comentarios">${ic('msq')}${(COMMENTS[i.id]||[]).length}</button><button class="btn sm ${ready?'fill':''}" data-act="convert" data-id="${i.id}" ${ready?'':'disabled'}>Convertir en proyecto</button></div></div></article>`;}).join('')||empty('No hay ideas todavía.')}</div></div>`;
+  const sortf=(a,b)=>state.ideaSort==='votos'?b.votes.length-a.votes.length:b.id-a.id;
+  const live=i=>i.proj&&PROJECTS.some(p=>p.id===i.proj);
+  const nuevas=IDEAS.filter(i=>!i.proj),deProy=IDEAS.filter(live),tab=state.ideaTab,need=NEED(),vv=need===1?'voto':'votos';
+  if(state.ideaProj!=='todos'&&!PROJECTS.some(p=>p.id===state.ideaProj))state.ideaProj='todos';
+  const tabs=`<div class="seg-ctl" role="tablist" aria-label="Apartados de ideas">${[['nuevos','Nuevos proyectos',nuevas.length],['proyectos','Proyectos existentes',deProy.length]].map(([k,l,n])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-act="itab" data-k="${k}">${l} <span class="pxf">${n}</span></button>`).join('')}</div>`;
+  const head=`<div class="page-h"><div><h2>Tablero de ideas</h2><p class="muted sm">${tab==='nuevos'?`Ideas para proyectos nuevos. Pasan a proyecto con ${need} ${vv} (la mayoría de los socios con cuenta, máximo 3).`:`Ideas para mejorar los proyectos en marcha. Con ${need} ${vv} pasan a ser una tarea del proyecto.`}</p></div>
+  <div class="row gap wrap"><div class="seg-ctl">${[['votos','Más votadas'],['nuevas','Más nuevas']].map(([k,l])=>`<button class="${state.ideaSort===k?'on':''}" data-act="isort" data-k="${k}">${l}</button>`).join('')}</div><button class="btn fill sm" data-act="idea-new" ${tab==='proyectos'&&!PROJECTS.length?'disabled':''}>${ic('plus')}Nueva idea</button></div></div>`;
+  const projSel=tab==='proyectos'?`<label class="lbl">Proyecto<select id="idea-p" class="sel" required>${PROJECTS.map(p=>`<option value="${p.id}" ${state.ideaProj===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`:'';
+  const form=state.ideaForm?`<form class="card iform" data-form="idea"><h3>${tab==='proyectos'?'Nueva idea para un proyecto':'Nueva idea de proyecto'}</h3>${projSel}<input id="idea-t" placeholder="Título de la idea" required aria-label="Título de la idea"><textarea id="idea-d" rows="3" placeholder="${tab==='proyectos'?'¿Qué mejorarías o añadirías, y por qué?':'¿De qué trata y por qué vale la pena?'}" aria-label="Descripción"></textarea><div class="row gap"><button class="btn fill sm" type="submit">Publicar idea</button><button class="btn sm" type="button" data-act="idea-cancel">Cancelar</button></div></form>`:'';
+  let body;
+  if(tab==='nuevos'){
+    const life=[['Idea',nuevas.filter(i=>i.votes.length<2).length,'propuestas'],['Votación',nuevas.filter(i=>i.votes.length>=2).length,'con apoyo'],['Pendiente',PENDING.length,'aprobados'],['Activo',PROJECTS.length,'en marcha'],['Archivado',ARCHIVED.length,'terminados']];
+    body=`<ol class="life" aria-label="Ciclo de vida de un proyecto">${life.map(([l,n,s])=>`<li><b>${l}</b><span class="pxf">${n}</span><span class="sm">${s}</span></li>`).join('')}</ol>${form}
+    <div class="ideas">${nuevas.sort(sortf).map(ideaCard).join('')||empty('No hay ideas de proyectos nuevos todavía.')}</div>`;
+  }else{
+    const chips=`<div class="chips">${[['todos','Todos',deProy.length],...PROJECTS.map(p=>[p.id,p.name,deProy.filter(i=>i.proj===p.id).length])].map(([k,l,n])=>`<button class="chip ${state.ideaProj===k?'on':''}" data-act="iproj" data-k="${k}">${esc(l)} <span class="faint pxf">${n}</span></button>`).join('')}</div>`;
+    const shown=PROJECTS.filter(p=>state.ideaProj==='todos'||p.id===state.ideaProj);
+    body=`${chips}${form}${PROJECTS.length?shown.map(p=>{const l=deProy.filter(i=>i.proj===p.id).sort(sortf);
+      return `<section class="ideas-proj"><div class="card-h"><h2>${esc(p.name)}</h2><a class="link" href="#${p.id}-resumen">Ir al proyecto</a></div><div class="ideas">${l.map(ideaCard).join('')||`<p class="sm muted">Aún no hay ideas para ${esc(p.name)}.</p>`}</div></section>`;}).join(''):empty('No hay proyectos activos todavía.')}`;
+  }
+  return `<div class="page">${tabs}${head}${body}</div>`;
 }
 
 function kcard(t,showProj){return `<div class="kcard ${t.col==='done'?'done':''}" draggable="true" data-id="${t.id}"><button class="kt" data-act="task-edit" data-id="${t.id}">${esc(t.t)}</button><div class="km">${showProj?`<span class="pill">${pname(t.p)}</span>`:''}${av(t.who,22)}<span class="sm muted">${usr(t.who).name}</span>${duePill(t,false)}</div>${t.col!=='done'?`<button class="kmove" data-act="advance" data-id="${t.id}" aria-label="Mover ${esc(t.t)} a la siguiente columna">${ic('right')}</button>`:''}</div>`;}
@@ -1336,7 +1353,7 @@ const LOAD={
       else if(r.status==='pending')PENDING.push(x);
       else ARCHIVED.push({...x,end:r.ended_on?`${fmtDay(r.ended_on)} ${r.ended_on.slice(0,4)}`:'—'});});},
   tasks:async()=>{TASKS=(await q(sb.from('tasks').select('*').order('id'))).map(mapTask);},
-  ideas:async()=>{IDEAS=(await q(sb.from('ideas').select('*').order('id'))).map(r=>({id:r.id,t:r.title,d:r.descr,by:r.author,at:r.created_at,get ago(){return relAgo(this.at);},votes:r.votes||[],com:r.comments||0,tags:r.tags||[]}));},
+  ideas:async()=>{IDEAS=(await q(sb.from('ideas').select('*').order('id'))).map(r=>({id:r.id,t:r.title,d:r.descr,by:r.author,at:r.created_at,get ago(){return relAgo(this.at);},votes:r.votes||[],com:r.comments||0,tags:r.tags||[],proj:r.project||null}));},
   events:async()=>{EVENTS=(await q(sb.from('events').select('*').order('day'))).map(r=>({id:r.id,d:r.day,t:r.title,k:r.kind,hora:r.hora,by:r.created_by}));},
   notes:async()=>{const rows=await q(sb.from('notes').select('*').order('created_at',{ascending:false}));NOTES={};
     rows.forEach(r=>(NOTES[r.project]=NOTES[r.project]||[]).push({id:r.id,t:r.title,body:r.body,by:r.author,at:r.updated_at,get ago(){return relAgo(this.at);},hist:Array.isArray(r.hist)?r.hist:[]}));},
@@ -1646,13 +1663,14 @@ const GB_FORMAT=`FORMATO DEL INFORME DE SESIÓN DE GB TEAM (JSON):
   "horas": 2.5,
   "tareas_actualizar": [ { "id": 12, "estado": "hecho" } ],
   "tareas_nuevas": [ { "titulo": "…", "responsable": "seb", "fecha": "2026-12-05", "fase": 2, "estado": "por hacer" } ],
-  "ideas_nuevas": [ { "titulo": "…", "descripcion": "…", "etiquetas": ["Roblox"] } ],
+  "ideas_nuevas": [ { "titulo": "…", "descripcion": "…", "etiquetas": ["Roblox"], "proyecto": "swhite" } ],
   "decisiones": [ { "titulo": "…", "quien": "Sebastian y Máximo" } ],
   "eventos_nuevos": [ { "fecha": "2026-12-06", "hora": "16:00", "titulo": "…", "tipo": "reunion" } ],
   "nota": { "titulo": "…", "contenido": "Detalles técnicos o pasos, en texto" }
 }
 REGLAS:
 - Solo "resumen" es obligatorio; omite las listas vacías.
+- En "ideas_nuevas", pon "proyecto" (id o nombre) solo si la idea es para mejorar un proyecto que ya existe; sin "proyecto" es una idea de proyecto nuevo.
 - Para cambiar tareas que ya existen usa su "id" (está en el estado del equipo). No crees una tarea nueva si ya existe una parecida.
 - "estado" puede ser: por hacer, en progreso, en revisión, hecho.
 - "responsable" es la clave del socio (seb, max, jes, jos…). Si no se indica, es quien envía.
@@ -1791,6 +1809,14 @@ const ACTS={
     await db(sb.from('ideas').delete().eq('id',i.id));IDEAS=IDEAS.filter(x=>x!==i);PENDING.push({id,name:i.t,desc:i.d,owners:[],channels:['chat'],phases:[],folders:[]});
     logAct('aprobó la idea',i.t);toast('Idea aprobada: pasó a Pendientes');location.hash='#pendiente-'+id;},
   isort:(b)=>{state.ideaSort=b.dataset.k;render();},
+  itab:(b)=>{state.ideaTab=b.dataset.k;state.ideaForm=false;render();},
+  iproj:(b)=>{state.ideaProj=b.dataset.k;render();},
+  'idea-task':async(b)=>{const i=IDEAS.find(x=>x.id===+b.dataset.id);const p=i&&proj(i.proj);if(!p)return;
+    if(!confirm(`¿Pasar "${i.t}" a las tareas de ${p.name}?`))return;
+    const r=await db(sb.from('tasks').insert({title:i.t.slice(0,200),project:p.id,phase:curPhase(p),who:i.by}).select().single());if(!r)return;
+    if(!TASKS.some(x=>x.id===r.id))TASKS.push(mapTask(r));
+    await db(sb.from('ideas').delete().eq('id',i.id));IDEAS=IDEAS.filter(x=>x!==i);
+    logAct('pasó a tareas la idea',i.t);toast(`Idea aprobada: ahora es una tarea de ${p.name}`);render();},
   'idea-new':()=>{state.ideaForm=true;render();const t=$('#idea-t');if(t)t.focus();},
   'idea-cancel':()=>{state.ideaForm=false;render();},
   comment:(b)=>commentModal(+b.dataset.id),
@@ -1932,7 +1958,8 @@ document.addEventListener('submit',e=>{
     else if(!p)toast('Primero crea un proyecto');
     state.adding=false;document.activeElement&&document.activeElement.blur();render();})();}
   else if(kind==='idea'){(async()=>{const t=$('#idea-t').value.trim(),d=$('#idea-d').value.trim();if(!t)return;
-    const r=await db(sb.from('ideas').insert({title:t,descr:d||'Sin descripción todavía.',votes:[state.me]}).select().single());if(!r)return;
+    const pe=$('#idea-p'),row={title:t,descr:d||'Sin descripción todavía.',votes:[state.me]};if(state.ideaTab==='proyectos'&&pe&&pe.value){row.project=pe.value;state.ideaProj=pe.value;}
+    const r=await db(sb.from('ideas').insert(row).select().single());if(!r)return;
     logAct('propuso la idea',t);await LOAD.ideas();state.ideaForm=false;state.ideaSort='nuevas';document.activeElement&&document.activeElement.blur();render();toast('Idea publicada. Ya tiene tu voto.');})();}
   else if(kind==='event'){(async()=>{const t=$('#ev-t').value.trim(),d=$('#ev-d').value,h=$('#ev-h').value,k=$('#ev-k').value;if(!t||!d)return;
     if(await db(sb.from('events').insert({title:t,day:d,hora:h,kind:k}),'Evento guardado')){await LOAD.events();state.evForm=false;document.activeElement&&document.activeElement.blur();render();}})();}

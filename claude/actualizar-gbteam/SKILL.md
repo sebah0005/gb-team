@@ -49,7 +49,7 @@ Repasa lo que se hizo en esta conversación (y, si aplica, en el repositorio: co
   "horas": 2.5,
   "tareas_actualizar": [ { "id": 12, "estado": "hecho" } ],
   "tareas_nuevas": [ { "titulo": "…", "responsable": "seb", "fecha": "2026-12-05", "fase": 2 } ],
-  "ideas_nuevas": [ { "titulo": "…", "descripcion": "…", "etiquetas": ["Roblox"] } ],
+  "ideas_nuevas": [ { "titulo": "…", "descripcion": "…", "etiquetas": ["Roblox"], "proyecto": "swhite" } ],
   "decisiones": [ { "titulo": "…", "quien": "Sebastian y Máximo" } ],
   "eventos_nuevos": [ { "fecha": "2026-12-06", "hora": "16:00", "titulo": "…", "tipo": "reunion" } ],
   "nota": { "titulo": "…", "contenido": "Detalles técnicos o pasos que conviene guardar" }
@@ -58,6 +58,7 @@ Repasa lo que se hizo en esta conversación (y, si aplica, en el repositorio: co
 
 Reglas:
 - Solo `resumen` es obligatorio. Omite las listas vacías.
+- En `ideas_nuevas`, pon `proyecto` (id o nombre) solo si la idea es una mejora para un proyecto que ya existe. Sin `proyecto`, es una idea para un proyecto nuevo.
 - `proyecto` es el `id` o el nombre del proyecto principal de la sesión.
 - `proyectos_nuevos`: solo si empieza un proyecto que todavía no existe en `proyectos`. Se crea activo con esas fases (en orden). Después puedes poner su **nombre** en `proyecto` y en las tareas del mismo informe. Si ya existe uno con ese nombre, no se duplica.
 - **Tareas que ya existen → `tareas_actualizar` con su `id`.** No crees una tarea nueva si ya hay una parecida.
