@@ -23,6 +23,7 @@ Web: https://sebah0005.github.io/gb-team/ (se puede instalar como app en el móv
 | `supabase/5_claude_api.sql` | v0.6: claves personales, sesiones de trabajo y la conexión para que el Claude de cada socio lea y actualice GB Team. |
 | `supabase/8_ideas_proyectos.sql` | v0.7: ideas para proyectos que ya existen (segundo apartado del tablero de ideas). |
 | `supabase/functions/asistente/index.ts` | Función del asistente Claude. |
+| `supabase/functions/gbteam-mcp/index.ts` | Conector MCP para que Claude en claude.ai lea y actualice los datos de GB Team. |
 | `claude/actualizar-gbteam/SKILL.md` | Habilidad para Claude Code / app de Claude: "actualiza GB Team". |
 
 ## Actualizar GB Team desde tu Claude
@@ -34,6 +35,57 @@ Web: https://sebah0005.github.io/gb-team/ (se puede instalar como app en el móv
 Si usas Claude en la web o en el móvil (sin acceso a tu ordenador): en GB Team → proyecto → Sesiones, pulsa **"Instrucciones para Claude"**, pégalas en tu chat y luego pega el JSON que te devuelva en **"Pegar informe"**.
 
 Los correos reales de los socios no se guardan en este repositorio: se escriben solo en el SQL Editor de Supabase.
+
+## Conector MCP para claude.ai
+
+La función `gbteam-mcp` deja que Claude en claude.ai (web, escritorio y móvil) lea y actualice los **datos** de GB Team sin pasar por Claude Code. No cambia la web.
+
+- **Herramientas:** `gbteam_estado` (lee el estado, igual que `gb_api_state`) y `gbteam_actualizar` (recibe el mismo informe JSON del skill `actualizar-gbteam` y lo envía a `gb_api_update`). No hay ninguna herramienta para borrar.
+- **Quién firma:** todo lo que suba el conector queda a nombre del socio dueño de la clave guardada en `GBTEAM_TOKEN`.
+- **Seguridad:** la función se despliega con `--no-verify-jwt` y solo responde en `https://jbwyjvtqttuxxahxqqgn.supabase.co/functions/v1/gbteam-mcp/<GBTEAM_MCP_SECRET>`. Cualquier otra ruta devuelve 404. La clave de GB Team y el segmento secreto viven solo como secretos de la función (nunca en git). **La URL completa es una contraseña:** quien la tenga puede leer y añadir datos como ese socio. No la pegues en chats ni la compartas. Supabase guarda la ruta de cada petición en los registros de la función, que solo ven los administradores del proyecto.
+- **Añadirlo en claude.ai:** Ajustes → Conectores → Añadir conector personalizado → pega la URL completa (sin OAuth).
+
+Los comandos de abajo se ejecutan en PowerShell desde la carpeta del proyecto, con la CLI de Supabase con la sesión iniciada (`npx supabase login`).
+
+### Desplegar o actualizar el código
+
+```powershell
+npx supabase functions deploy gbteam-mcp --remote=jbwyjvtqttuxxahxqqgn --no-verify-jwt --use-api
+```
+
+### Rotar el secreto de la URL
+
+Genera un segmento nuevo, guárdalo como secreto sin imprimirlo y muéstralo una sola vez:
+
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+$sec = ([Convert]::ToBase64String($b)).TrimEnd('=').Replace('+','-').Replace('/','_')
+$f = Join-Path $env:TEMP 'gbteam-mcp.env'
+[IO.File]::WriteAllText($f, "GBTEAM_MCP_SECRET=$sec`n", (New-Object Text.UTF8Encoding $false))
+npx supabase secrets set --remote=jbwyjvtqttuxxahxqqgn --env-file $f; Remove-Item $f
+"Nueva URL: https://jbwyjvtqttuxxahxqqgn.supabase.co/functions/v1/gbteam-mcp/$sec"
+```
+
+La URL anterior deja de funcionar al momento (404). En claude.ai, borra el conector viejo y añade uno con la URL nueva.
+
+### Cambiar la clave de GB Team que usa
+
+Si anulas tu clave en Ajustes o quieres que firme otro socio, crea la clave nueva en GB Team → Ajustes → Conecta tu Claude (queda en `%USERPROFILE%\.gbteam\token`) y súbela sin imprimirla:
+
+```powershell
+$f = Join-Path $env:TEMP 'gbteam-mcp.env'
+[IO.File]::WriteAllText($f, "GBTEAM_TOKEN=$((Get-Content "$HOME\.gbteam\token" -Raw).Trim())`n", (New-Object Text.UTF8Encoding $false))
+npx supabase secrets set --remote=jbwyjvtqttuxxahxqqgn --env-file $f; Remove-Item $f
+```
+
+### Apagar el conector
+
+- **Al momento y reversible:** borra el secreto. La función devuelve 404 a todo hasta que pongas uno nuevo.
+  ```powershell
+  npx supabase secrets unset GBTEAM_MCP_SECRET --remote=jbwyjvtqttuxxahxqqgn
+  ```
+- **Cortar también el acceso a los datos:** anula la clave en GB Team → Ajustes → Conecta tu Claude. Eso también desconecta el skill de Claude Code que use esa misma clave.
+- **Quitarlo del todo:** `npx supabase functions delete gbteam-mcp --remote=jbwyjvtqttuxxahxqqgn` y `npx supabase secrets unset GBTEAM_TOKEN GBTEAM_MCP_SECRET --remote=jbwyjvtqttuxxahxqqgn`. Para volver a tenerlo, despliégalo de nuevo y pon los dos secretos.
 
 ## Añadir un socio
 

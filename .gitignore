@@ -13,3 +13,6 @@ desktop.ini
 # Secretos
 .env
 .env.*
+
+# CLI de Supabase (caché local)
+supabase/.temp/
