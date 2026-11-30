@@ -290,6 +290,32 @@ h1,h2,h3{font-family:var(--f-display);margin:0;font-weight:500;letter-spacing:-.
 .composer:focus-within{border-color:color-mix(in srgb,var(--acc) 55%,var(--line-2));box-shadow:0 0 0 4px var(--acc-soft)}
 .composer textarea{background:none;border:0;resize:none;outline:none;min-height:26px;max-height:140px;line-height:1.5;padding:2px 0}
 .composer .row{gap:2px}
+.stage{display:flex;gap:10px;overflow-x:auto;padding:4px 0 8px;margin-right:4px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.stage[hidden]{display:none}
+.stage-it{position:relative;flex:none;width:112px;display:flex;flex-direction:column;gap:4px}
+.stage-it .th{width:112px;height:84px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2,rgba(255,255,255,.04));display:grid;place-items:center;overflow:hidden}
+.stage-it .th img{width:100%;height:100%;object-fit:cover;display:block}
+.stage-it .th .ext{font-family:var(--f-pixel);font-size:12px;color:var(--faint)}
+.stage-it .nm{font-size:10.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-it .rm{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line-2);background:#141117;color:var(--text);display:grid;place-items:center;cursor:pointer;padding:0}
+.stage-it .rm:hover{background:#3a1830;border-color:#E5A8D6}
+.stage-it .rm svg{width:12px;height:12px}
+.stage-hint{font-size:11px;color:var(--faint);margin:-2px 0 2px}
+.msg .imgs img[data-path]{cursor:zoom-in}
+.msg .imgs .imgw{position:relative;display:block;width:fit-content;max-width:min(360px,100%)}
+.msg .imgs .imgw img{width:auto;max-width:100%;max-height:300px;aspect-ratio:auto;object-fit:contain;display:block;border-radius:10px}
+.msg .imgs .img-dl{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(10,8,12,.72);color:var(--text);display:grid;place-items:center;padding:0;cursor:pointer;opacity:0;transition:opacity .15s}
+.msg .imgs .img-dl svg{width:14px;height:14px}
+.msg .imgs .imgw:hover .img-dl,.msg .imgs .img-dl:focus-visible{opacity:1}
+@media (hover:none){.msg .imgs .img-dl{display:none}}
+.viewer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:56px 16px 16px;background:rgba(3,3,4,.92);z-index:70}
+.viewer img{max-width:min(1400px,100%);max-height:calc(100vh - 140px);object-fit:contain;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6);cursor:zoom-out}
+.viewer .vbar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px 14px;background:linear-gradient(180deg,rgba(0,0,0,.7),transparent)}
+.viewer .vbar b{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.viewer .vnav{position:fixed;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(20,17,23,.8);color:var(--text);display:grid;place-items:center;cursor:pointer;font-size:22px;line-height:1}
+.viewer .vnav.l{left:14px}.viewer .vnav.r{right:14px}
+.viewer .vnav[hidden]{display:none}
+.viewer .vload{color:var(--faint);font-size:13px}
 .composer .hint{font-size:11px;font-family:var(--f-pixel);color:var(--faint);margin-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .send{margin-left:auto}
 
@@ -1064,7 +1090,7 @@ const QUIPS=['miau.','sudo dame-comida','uso arch, btw','compilando ronroneos…
 
 const state={me:null,folder:null,tf:'todas',tp:'todas',ideaSort:'votos',ideaForm:false,ideaTab:'nuevos',ideaProj:'todos',adding:false,evForm:false,cy:new Date().getFullYear(),cm:new Date().getMonth(),note:0,uses:0,athinking:false,
  asist:[{bot:true,text:'Hola. De momento respondo con respuestas de ejemplo: todavía no estoy conectado a Claude de verdad.'}],
- unread:{},drafts:{},typing:null,pets:0,bellRead:false,tpl:'videojuego',qsel:0,qitems:[],uploads:[]};
+ unread:{},drafts:{},typing:null,pets:0,bellRead:false,tpl:'videojuego',qsel:0,qitems:[],uploads:[],staged:{}};
 let R={view:'inicio'};
 
 /* ===================== cálculos ===================== */
@@ -1138,8 +1164,8 @@ function msgHtml(m,i,key,inThread){
   const mine=m.who===state.me,rs=inThread?[]:(MSG[key]||[]).filter(x=>x.parent===m.id),last=rs[rs.length-1];
   const acts=m.id?`<div class="msg-acts">${inThread?'':`<button data-act="thread" data-key="${esc(key)}" data-id="${m.id}" aria-label="Responder en hilo" title="Responder en hilo">${ic('msq','xs')}</button>`}<button data-act="pin-msg" data-key="${esc(key)}" data-id="${m.id}" aria-label="Fijar" title="Fijar">${ic('pin','xs')}</button>${mine&&m.text?`<button data-act="msg-edit" data-key="${esc(key)}" data-id="${m.id}" aria-label="Editar" title="Editar">${ic('edit','xs')}</button>`:''}${mine?`<button data-act="msg-del" data-key="${esc(key)}" data-id="${m.id}" aria-label="Borrar" title="Borrar">${ic('x','xs')}</button>`:''}</div>`:'';
   return `<article class="msg ${hit?'hit':''}">${av(m.who,36)}<div class="msg-b"><header><b>${esc(u.name)}</b><time>${m.time}</time>${m.edited?'<span class="edited">(editado)</span>':''}</header>${acts}${m.text?`<p>${fmtText(m.text)}</p>`:''}
-  ${m.file&&m.file.path&&isImg(m.file.name)?`<div class="imgs"><img class="px" ${imgAttr(m.file.path)} alt="${esc(m.file.name)}"></div>`:''}
-  ${m.file?`<div class="file"><span class="ext">${esc(m.file.ext)}</span><div class="file-m"><b>${esc(m.file.name)}</b><span class="sm muted">${esc(m.file.size)}</span></div><button class="icon-btn sm" data-act="download" data-path="${esc(m.file.path||'')}" data-name="${esc(m.file.name)}" aria-label="Descargar">${ic('down')}</button></div>`:''}
+  ${m.file&&m.file.path&&isImg(m.file.name)?`<div class="imgs"><span class="imgw"><img class="px" ${imgAttr(m.file.path)} alt="${esc(m.file.name)}"><button class="img-dl" type="button" data-act="download" data-path="${esc(m.file.path)}" data-name="${esc(m.file.name)}" aria-label="Descargar imagen" title="Descargar">${ic('down')}</button></span></div>`:''}
+  ${m.file&&!(m.file.path&&isImg(m.file.name))?`<div class="file"><span class="ext">${esc(m.file.ext)}</span><div class="file-m"><b>${esc(m.file.name)}</b><span class="sm muted">${esc(m.file.size)}</span></div><button class="icon-btn sm" data-act="download" data-path="${esc(m.file.path||'')}" data-name="${esc(m.file.name)}" aria-label="Descargar">${ic('down')}</button></div>`:''}
   ${m.imgs?`<div class="imgs">${m.imgs.map(s=>`<img class="px" src="${sceneSrc(s,MODES[s%3])}" alt="Imagen de referencia">`).join('')}</div>`:''}
   ${m.id?reacts(m,i,key):''}${rs.length?`<button class="thread" data-act="thread" data-key="${esc(key)}" data-id="${m.id}">${ic('msq')}${rs.length} ${rs.length===1?'respuesta':'respuestas'} · última de ${esc(usr(last.who).name)} ${relAgo(last.at)}</button>`:''}</div></article>`;
 }
@@ -1149,8 +1175,8 @@ function viewChat(key){
   else{const [pid,ch]=key.split('-');const p=proj(pid);label=chName(ch);head=`<div class="chat-head"><div class="chips">${p.channels.map(c=>`<a class="chip ${c===ch?'on':''}" href="#${pid}-${c}">#${chName(c)}</a>`).join('')}<button class="chip add" data-act="channel-new">${ic('plus')}Canal</button></div><span class="sm muted">Lo ven todos los socios</span></div>`;}
   return `<div class="chat">${head}<div class="msgs" id="msgs">${msgs.length?msgs.map((m,i)=>msgHtml(m,i,key)).join(''):empty('Este canal está vacío. Escribe el primer mensaje.')}</div>
   <div class="typing" id="typing">${typingHtml(key)}</div>
-  <form class="composer" data-form="chat" data-key="${key}"><textarea id="ta-${key}" rows="1" data-enter placeholder="Escribe en #${label}" aria-label="Mensaje"></textarea>
-  <div class="row"><button type="button" class="icon-btn sm" data-act="attach" aria-label="Adjuntar archivo">${ic('clip')}</button><button type="button" class="icon-btn sm" data-act="emoji" aria-label="Insertar emoji">${ic('smile')}</button><button type="button" class="icon-btn sm" data-act="at" aria-label="Mencionar">@</button><span class="hint">@ para mencionar · Ctrl+V pega imágenes · /llamada crea una sala · pasa el ratón por un mensaje para responder en hilo</span><button class="btn fill sm send" type="submit">${ic('send')}Enviar</button></div></form></div>`;
+  <form class="composer" data-form="chat" data-key="${key}">${stageHtml(key)}<textarea id="ta-${key}" rows="1" data-enter placeholder="Escribe en #${label}" aria-label="Mensaje"></textarea>
+  <div class="row"><button type="button" class="icon-btn sm" data-act="attach" aria-label="Adjuntar archivo">${ic('clip')}</button><button type="button" class="icon-btn sm" data-act="emoji" aria-label="Insertar emoji">${ic('smile')}</button><button type="button" class="icon-btn sm" data-act="at" aria-label="Mencionar">@</button><span class="hint">@ para mencionar · Ctrl+V pega imágenes (Esc las quita) · /llamada crea una sala · pasa el ratón por un mensaje para responder en hilo</span><button class="btn fill sm send" type="submit">${ic('send')}Enviar</button></div></form></div>`;
 }
 
 function ideaCard(i){const v=i.votes.length,has=i.votes.includes(state.me),need=NEED(),ready=v>=need,pp=i.proj&&proj(i.proj);
@@ -2152,6 +2178,10 @@ const ACTS={
     const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(path,120,{download:b.dataset.name||true});
     if(error){toast('No se pudo descargar: '+error.message);return;}location.href=data.signedUrl;},
   attach:()=>$('#file-in').click(),
+  'stage-rm':b=>unstage(b.dataset.key,+b.dataset.i),
+  'viewer-close':()=>closeSearch(),
+  'viewer-prev':()=>stepViewer(-1),
+  'viewer-next':()=>stepViewer(1),
   pick:()=>$('#file-in').click(),
   emoji:()=>{const ta=$('.composer textarea');if(ta){ta.value+='🙂';ta.focus();}},
   at:()=>{const ta=$('.composer textarea');if(ta){ta.value+=(ta.value&&!ta.value.endsWith(' ')?' ':'')+'@';ta.focus();}},
@@ -2236,7 +2266,7 @@ document.addEventListener('submit',e=>{
     if(await db(sb.from('decisions').insert({project:f.dataset.id,title:t,who_text:$('#de-w').value.trim(),day:$('#de-d').value||TODAY}),'Decisión guardada')){closeModal();await LOAD.decisions();render();}})();return;}
   if(kind==='pin'){(async()=>{const t=$('#pi-t').value.trim();if(!t)return;
     if(await db(sb.from('pins').insert({title:t,detail:$('#pi-d').value.trim()}),'Fijado')){closeModal();await LOAD.pins();renderRail();}})();return;}
-  if(kind==='chat'){const ta=f.querySelector('textarea');const v=ta.value;ta.value='';state.drafts[ta.id]='';sendChat(f.dataset.key,v);}
+  if(kind==='chat'){const ta=f.querySelector('textarea');const v=ta.value;const k=f.dataset.key;const st=(state.staged[k]||[]);if(!v.trim()&&!st.length)return;ta.value='';ta.style.height='auto';state.drafts[ta.id]='';if(st.length)sendStaged(k,v);else sendChat(k,v);}
   else if(kind==='asist'){const ta=f.querySelector('textarea');const v=ta.value;ta.value='';state.drafts[ta.id]='';ask(v);}
   else if(kind==='task'){(async()=>{const v=$('#newtask').value.trim(),who=$('#newwho').value,due=$('#newdue').value||null;
     const pid=R.proj?R.proj.id:(state.tp!=='todas'?state.tp:(PROJECTS[0]&&PROJECTS[0].id));const p=proj(pid);
@@ -2275,16 +2305,32 @@ document.addEventListener('drop',e=>{
   const files=[...(e.dataTransfer.files||[])];
   const col=e.target.closest&&e.target.closest('.kcol');
   if(col&&!files.length){const id=+e.dataTransfer.getData('text/plain');if(id)setCol(id,col.dataset.col,col);return;}
+  if(files.length&&chatKey()&&e.target.closest('.chat')){stageFiles(chatKey(),files);return;}
   if(files.length&&(e.target.closest('.dropzone')||(R.proj&&R.tab==='archivos')))addUploads(files);
 });
 /* subir archivos al chat (botón de adjuntar o pegar con Ctrl+V) */
-async function sendChatFiles(k,files){for(const f of files){if(f.size>MAX_FILE){toast(`${f.name} supera 50 MB`);continue;}toast(`Subiendo ${f.name}…`);
-      const path=`chat/${k}/${Date.now().toString(36)}-${safeName(f.name)}`;if(!await uploadTo(path,f))continue;
-      const r=await db(sb.from('messages').insert({channel:k,body:'',file:{name:f.name,ext:(f.name.split('.').pop()||'').slice(0,4).toUpperCase(),size:fmtSize(f.size),path}}).select().single());
-      if(r){onMsg({eventType:'INSERT',new:r});toast('Archivo compartido en el chat');}}}
+async function uploadChatFile(k,f,body){if(f.size>MAX_FILE){toast(`${f.name} supera 50 MB`);return false;}
+  const path=`chat/${k}/${Date.now().toString(36)}-${safeName(f.name)}`;if(!await uploadTo(path,f))return false;
+  const r=await db(sb.from('messages').insert({channel:k,body:body||'',file:{name:f.name,ext:(f.name.split('.').pop()||'').slice(0,4).toUpperCase(),size:fmtSize(f.size),path}}).select().single());
+  if(r){onMsg({eventType:'INSERT',new:r});return true;}return false;}
+/* bandeja de adjuntos antes de enviar (como Discord) */
+const MAX_STAGE=10;
+function stageHtml(k){const st=state.staged[k]||[];
+  return `<div class="stage" id="stage-${esc(k)}" ${st.length?'':'hidden'} aria-label="Archivos listos para enviar">${st.map((s,i)=>`<div class="stage-it"><div class="th">${s.url?`<img src="${s.url}" alt="${esc(s.f.name)}">`:`<span class="ext">${esc((s.f.name.split('.').pop()||'').slice(0,4).toUpperCase())}</span>`}</div><span class="nm" title="${esc(s.f.name)}">${esc(s.f.name)}</span><button type="button" class="rm" data-act="stage-rm" data-key="${esc(k)}" data-i="${i}" aria-label="Quitar ${esc(s.f.name)}" title="Quitar">${ic('x')}</button></div>`).join('')}</div>`;}
+function refreshStage(k){const el=document.getElementById('stage-'+k);if(el)el.outerHTML=stageHtml(k);}
+function stageFiles(k,files){const st=state.staged[k]=state.staged[k]||[];
+  for(const f of files){if(st.length>=MAX_STAGE){toast(`Máximo ${MAX_STAGE} archivos por mensaje`);break;}
+    if(f.size>MAX_FILE){toast(`${f.name} supera 50 MB`);continue;}
+    st.push({f,url:/^image\//.test(f.type)?URL.createObjectURL(f):null});}
+  refreshStage(k);const ta=document.getElementById('ta-'+k);if(ta)ta.focus();}
+function unstage(k,i){const st=state.staged[k]||[];const rm=i==null?st.splice(0):st.splice(i,1);rm.forEach(s=>{if(s.url)URL.revokeObjectURL(s.url);});refreshStage(k);}
+async function sendStaged(k,text){const st=(state.staged[k]||[]).splice(0);refreshStage(k);
+  let body=(text||'').trim();const n=st.length;if(n)toast(n===1?`Enviando ${st[0].f.name}…`:`Enviando ${n} archivos…`);
+  for(const s of st){const ok=await uploadChatFile(k,s.f,body);if(ok)body='';if(s.url)URL.revokeObjectURL(s.url);}
+  if(body)sendChat(k,body);}
 $('#file-in').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';
   const k=chatKey();
-  if(k&&files.length){await sendChatFiles(k,files);return;}
+  if(k&&files.length){stageFiles(k,files);return;}
   addUploads(files);
 });
 /* pegar imágenes o archivos copiados en el chat */
@@ -2295,14 +2341,31 @@ function pastedName(f,i){const d=new Date(),z=n=>String(n).padStart(2,'0');const
 document.addEventListener('paste',e=>{
   const k=chatKey();if(!k||!sb)return;
   const t=e.target,inChat=t&&t.closest&&t.closest('form.composer[data-form="chat"]');
-  if(!inChat&&t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"],.modal,#modal'))return;
+  if(!inChat&&t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"],.modal,#overlay'))return;
   const cd=e.clipboardData;if(!cd)return;
   let files=[...(cd.files||[])];
   if(!files.length)files=[...(cd.items||[])].filter(it=>it.kind==='file').map(it=>it.getAsFile()).filter(Boolean);
   if(!files.length)return;
   if(cd.getData('text/plain').trim()&&files.every(f=>/^image\//.test(f.type)))return; // texto copiado de Word/Excel: pegar el texto, no la captura
-  e.preventDefault();sendChatFiles(k,files.map(pastedName));
+  e.preventDefault();stageFiles(k,files.map(pastedName));
 });
+/* Esc en el cuadro del chat quita los adjuntos pendientes */
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const f=e.target.closest&&e.target.closest('form.composer[data-form="chat"]');if(!f)return;const k=f.dataset.key;if((state.staged[k]||[]).length){e.preventDefault();unstage(k);}},true);
+/* visor de imágenes del chat: un clic para verla en grande */
+let viewerList=[],viewerIdx=0;
+function openViewer(img){const box=img.closest('#msgs,.thread-list,.modal-b')||document;
+  viewerList=[...box.querySelectorAll('.msg .imgs img[data-path]')].map(x=>({path:x.dataset.path,name:x.alt||'imagen'}));
+  viewerIdx=Math.max(0,viewerList.findIndex(x=>x.path===img.dataset.path));drawViewer();}
+async function drawViewer(){const it=viewerList[viewerIdx];if(!it)return;const ov=$('#overlay');ov.hidden=false;
+  const many=viewerList.length>1;
+  ov.innerHTML=`<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Imagen ${esc(it.name)}"><div class="vbar"><b>${esc(it.name)}${many?` · ${viewerIdx+1} de ${viewerList.length}`:''}</b><button class="icon-btn sm" type="button" data-act="download" data-path="${esc(it.path)}" data-name="${esc(it.name)}" aria-label="Descargar" title="Descargar">${ic('down')}</button><button class="icon-btn sm" type="button" data-act="viewer-close" aria-label="Cerrar" title="Cerrar (Esc)">${ic('x')}</button></div>
+  <button class="vnav l" type="button" data-act="viewer-prev" aria-label="Anterior" ${many?'':'hidden'}>‹</button><span class="vload">Cargando…</span><button class="vnav r" type="button" data-act="viewer-next" aria-label="Siguiente" ${many?'':'hidden'}>›</button></div>`;
+  let x=URLS[it.path];if(!x||x.exp<Date.now()){const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(it.path,3600);if(error||!data){const l=ov.querySelector('.vload');if(l)l.textContent='No se pudo abrir la imagen';return;}x=URLS[it.path]={u:data.signedUrl,exp:Date.now()+3500e3};}
+  const v=$('#viewer');if(!v||viewerList[viewerIdx]!==it)return;const l=v.querySelector('.vload');const im=new Image();im.alt=it.name;im.src=x.u;im.dataset.act='viewer-close';l.replaceWith(im);}
+function stepViewer(d){if(viewerList.length<2)return;viewerIdx=(viewerIdx+d+viewerList.length)%viewerList.length;drawViewer();}
+document.addEventListener('click',e=>{const img=e.target.closest&&e.target.closest('.msg .imgs img[data-path]');if(!img||!sb)return;e.preventDefault();e.stopPropagation();openViewer(img);},true);
+document.addEventListener('click',e=>{if(e.target.id==='viewer')closeSearch();});
+document.addEventListener('keydown',e=>{if(!$('#viewer'))return;if(e.key==='ArrowRight'){e.preventDefault();stepViewer(1);}else if(e.key==='ArrowLeft'){e.preventDefault();stepViewer(-1);}});
 window.addEventListener('hashchange',()=>{state.folder=null;state.adding=false;setDrawer(false);closeSearch();$('#pop').hidden=true;render();view.scrollTop=0;});
 
 /* relojes y animaciones */
