@@ -1207,16 +1207,25 @@ function viewIdeas(){
   return `<div class="page">${tabs}${head}${body}</div>`;
 }
 
-function kcard(t,showProj){return `<div class="kcard ${t.col==='done'?'done':''}" draggable="true" data-id="${t.id}"><button class="kt" data-act="task-edit" data-id="${t.id}">${esc(t.t)}</button><div class="km">${showProj?`<span class="pill">${pname(t.p)}</span>`:''}${t.who?`${av(t.who,22)}<span class="sm muted">${usr(t.who).name}</span>`:`<span class="sm muted">Sin asignar</span><button class="pill sage" data-act="task-claim" data-id="${t.id}">Me la quedo</button>`}${duePill(t,false)}</div>${t.col!=='done'?`<button class="kmove" data-act="advance" data-id="${t.id}" aria-label="Mover ${esc(t.t)} a la siguiente columna">${ic('right')}</button>`:''}</div>`;}
+function phName(t){const pr=PROJECTS.find(x=>x.id===t.p);const ph=pr&&pr.phases&&pr.phases[t.ph];return ph?ph.name:'';}
+function sortTasks(ts){
+  const dk=t=>t.dueDate||'9999-12-31',byDate=(a,b)=>dk(a)<dk(b)?-1:dk(a)>dk(b)?1:0;
+  const byPh=(a,b)=>(a.ph==null?99:a.ph)-(b.ph==null?99:b.ph),byProj=(a,b)=>pname(a.p).localeCompare(pname(b.p),'es');
+  const cmp=state.ts==='fase'?(a,b)=>byProj(a,b)||byPh(a,b)||byDate(a,b)||a.id-b.id:(a,b)=>byDate(a,b)||byPh(a,b)||a.id-b.id;
+  return [...ts].sort(cmp);
+}
+function kcard(t,showProj){const phn=state.ts==='fase'&&t.ph!=null?phName(t):'';return `<div class="kcard ${t.col==='done'?'done':''}" draggable="true" data-id="${t.id}"><button class="kt" data-act="task-edit" data-id="${t.id}">${esc(t.t)}</button><div class="km">${showProj?`<span class="pill">${pname(t.p)}</span>`:''}${phn?`<span class="pill sky" title="Fase ${t.ph+1}: ${esc(phn)}">F${t.ph+1} · ${esc(phn)}</span>`:''}${t.who?`${av(t.who,22)}<span class="sm muted">${usr(t.who).name}</span>`:`<span class="sm muted">Sin asignar</span><button class="pill sage" data-act="task-claim" data-id="${t.id}">Me la quedo</button>`}${duePill(t,false)}</div>${t.col!=='done'?`<button class="kmove" data-act="advance" data-id="${t.id}" aria-label="Mover ${esc(t.t)} a la siguiente columna">${ic('right')}</button>`:''}</div>`;}
 function viewTareas(p){
-  let ts=TASKS.filter(t=>!p||t.p===p.id);
+  if(!state.ts)state.ts=lsGet('tsort','fecha');
+  let ts=sortTasks(TASKS.filter(t=>!p||t.p===p.id));
   if(!p&&state.tp!=='todas')ts=ts.filter(t=>t.p===state.tp);
   if(state.tf==='mias')ts=ts.filter(t=>t.who===state.me);
   if(state.tf==='libres')ts=ts.filter(t=>!t.who);
   if(state.tf==='vencidas')ts=ts.filter(t=>t.due==='vencida'&&t.col!=='done');
   const cols=[['todo','Por hacer'],['doing','En progreso'],['review','En revisión'],['done','Hecho']];
-  return `<div class="page wide"><div class="page-h"><div><h2>${p?'Tablero de tareas':'Todas las tareas'}</h2><p class="muted sm">Arrastra las tarjetas entre columnas o usa la flecha. Toca el nombre de una tarea para editarla.${p?' El avance de cada fase sale de lo que llega a Hecho.':''}</p></div>
+  return `<div class="page wide"><div class="page-h"><div><h2>${p?'Tablero de tareas':'Todas las tareas'}</h2><p class="muted sm">Arrastra las tarjetas entre columnas o usa la flecha. Ordenadas ${state.ts==='fase'?'por fase y, dentro de cada fase, por fecha':'por fecha: primero lo que vence antes'}. Toca el nombre de una tarea para editarla.${p?' El avance de cada fase sale de lo que llega a Hecho.':''}</p></div>
   <div class="row gap wrap"><div class="seg-ctl">${[['todas','Todas'],['mias','Mis tareas'],['libres','Sin asignar'],['vencidas','Vencidas']].map(([k,l])=>`<button class="${state.tf===k?'on':''}" data-act="tf" data-k="${k}">${l}</button>`).join('')}</div>
+  <div class="seg-ctl" role="group" aria-label="Ordenar tareas">${[['fecha','Por fecha'],['fase','Por fase']].map(([k,l])=>`<button class="${state.ts===k?'on':''}" aria-pressed="${state.ts===k}" data-act="tsort" data-k="${k}">${l}</button>`).join('')}</div>
   ${p?'':`<select id="tp" class="sel" aria-label="Filtrar por proyecto">${[['todas','Todos los proyectos'],...PROJECTS.map(x=>[x.id,x.name])].map(([k,l])=>`<option value="${k}" ${state.tp===k?'selected':''}>${esc(l)}</option>`).join('')}</select>`}
   <button class="btn fill sm" data-act="task-new">${ic('plus')}Nueva tarea</button></div></div>
   <div class="kanban">${cols.map(([k,l])=>{const cs=ts.filter(t=>t.col===k);return `<section class="kcol" data-col="${k}"><h3><span>${l}</span><span class="pxf">${cs.length}</span></h3>
@@ -1345,7 +1354,7 @@ function chatKey(){if(R.view==='chat')return 'general';if(R.proj&&R.tab==='chat'
 function renderSide(){
   const h=location.hash||'#inicio',on=x=>h===x?'on':'';
   const gen=[['#inicio','Inicio','home'],['#chat','Chat general','chat',state.unread.general],['#ideas','Ideas','bulb'],['#tareas','Tareas','check'],['#calendario','Calendario','cal'],['#pizarron','Pizarrón','edit'],['#asistente','Asistente Claude','spark']];
-  side.innerHTML=`<a class="brand" href="#inicio">${LOGO}<span><b>GB Team</b><small>v0.7 · ${Object.keys(U).length} socios · privado</small></span></a>
+  side.innerHTML=`<a class="brand" href="#inicio">${LOGO}<span><b>GB Team</b><small>v0.7.1 · ${Object.keys(U).length} socios · privado</small></span></a>
   <div class="side-scroll"><p class="sec">General</p>${gen.map(([href,l,i,b])=>`<a class="nav-i ${on(href)}" href="${href}">${ic(i)}<span>${l}</span>${b?`<span class="badge pxf">${b}</span>`:''}</a>`).join('')}
   <p class="sec">Proyectos activos</p>${PROJECTS.map(p=>{const open=R.proj===p,pc=projPct(p),uc=open?0:p.channels.reduce((a,c)=>a+(state.unread[p.id+'-'+c]||0),0);return `<a class="nav-i ${open&&R.tab==='resumen'?'on':''}" href="#${p.id}-resumen">${ring(pc)}<span>${esc(p.name)}</span>${uc?`<span class="badge pxf">${uc}</span>`:`<span class="pct pxf">${pc}%</span>`}</a>
    ${open?`<div class="sub">${p.channels.map(c=>{const u=state.unread[p.id+'-'+c];return `<a class="nav-i ${R.tab==='chat'&&R.ch===c?'on':''}" href="#${p.id}-${c}">${ic('hash','xs')}<span>${chName(c)}</span>${u?`<span class="badge pxf">${u}</span>`:''}</a>`;}).join('')}${[['tareas','Tareas','check'],['fases','Fases','layers'],['sesiones','Sesiones','clock'],['archivos','Archivos','folder'],['notas','Notas','edit']].map(([k,l,i])=>`<a class="nav-i ${R.tab===k?'on':''}" href="#${p.id}-${k}">${ic(i,'xs')}<span>${l}</span></a>`).join('')}</div>`
@@ -2173,6 +2182,7 @@ const ACTS={
   install:async()=>{const e=state.installEvt;if(!e)return;e.prompt();await e.userChoice.catch(()=>{});state.installEvt=null;render();},
   'asist-clear':()=>{if(!confirm('¿Borrar la conversación con el asistente en este dispositivo?'))return;state.asist=[{bot:true,text:'Conversación borrada. ¿En qué te ayudo?'}];lsSet('asist',state.asist);render();},
   tf:(b)=>{state.tf=b.dataset.k;render();},
+  tsort:(b)=>{state.ts=b.dataset.k;lsSet('tsort',state.ts);render();},
   'task-new':()=>{state.adding=true;render();const t=$('#newtask');if(t)t.focus();},
   'task-cancel':()=>{state.adding=false;render();},
   react:(b)=>{const m=findMsg(b.dataset.key,+b.dataset.id);if(!m||!m.id)return;const e=b.dataset.e;m.react=m.react||{};const l=m.react[e]=m.react[e]||[];const k=l.indexOf(state.me);if(k>=0)l.splice(k,1);else l.push(state.me);if(!l.length)delete m.react[e];render();
