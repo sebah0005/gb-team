@@ -1150,7 +1150,7 @@ function viewChat(key){
   return `<div class="chat">${head}<div class="msgs" id="msgs">${msgs.length?msgs.map((m,i)=>msgHtml(m,i,key)).join(''):empty('Este canal está vacío. Escribe el primer mensaje.')}</div>
   <div class="typing" id="typing">${typingHtml(key)}</div>
   <form class="composer" data-form="chat" data-key="${key}"><textarea id="ta-${key}" rows="1" data-enter placeholder="Escribe en #${label}" aria-label="Mensaje"></textarea>
-  <div class="row"><button type="button" class="icon-btn sm" data-act="attach" aria-label="Adjuntar archivo">${ic('clip')}</button><button type="button" class="icon-btn sm" data-act="emoji" aria-label="Insertar emoji">${ic('smile')}</button><button type="button" class="icon-btn sm" data-act="at" aria-label="Mencionar">@</button><span class="hint">@ para mencionar · /llamada crea una sala · pasa el ratón por un mensaje para responder en hilo</span><button class="btn fill sm send" type="submit">${ic('send')}Enviar</button></div></form></div>`;
+  <div class="row"><button type="button" class="icon-btn sm" data-act="attach" aria-label="Adjuntar archivo">${ic('clip')}</button><button type="button" class="icon-btn sm" data-act="emoji" aria-label="Insertar emoji">${ic('smile')}</button><button type="button" class="icon-btn sm" data-act="at" aria-label="Mencionar">@</button><span class="hint">@ para mencionar · Ctrl+V pega imágenes · /llamada crea una sala · pasa el ratón por un mensaje para responder en hilo</span><button class="btn fill sm send" type="submit">${ic('send')}Enviar</button></div></form></div>`;
 }
 
 function ideaCard(i){const v=i.votes.length,has=i.votes.includes(state.me),need=NEED(),ready=v>=need,pp=i.proj&&proj(i.proj);
@@ -2277,14 +2277,31 @@ document.addEventListener('drop',e=>{
   if(col&&!files.length){const id=+e.dataTransfer.getData('text/plain');if(id)setCol(id,col.dataset.col,col);return;}
   if(files.length&&(e.target.closest('.dropzone')||(R.proj&&R.tab==='archivos')))addUploads(files);
 });
-$('#file-in').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';
-  const k=chatKey();
-  if(k&&files.length){for(const f of files){if(f.size>MAX_FILE){toast(`${f.name} supera 50 MB`);continue;}toast(`Subiendo ${f.name}…`);
+/* subir archivos al chat (botón de adjuntar o pegar con Ctrl+V) */
+async function sendChatFiles(k,files){for(const f of files){if(f.size>MAX_FILE){toast(`${f.name} supera 50 MB`);continue;}toast(`Subiendo ${f.name}…`);
       const path=`chat/${k}/${Date.now().toString(36)}-${safeName(f.name)}`;if(!await uploadTo(path,f))continue;
       const r=await db(sb.from('messages').insert({channel:k,body:'',file:{name:f.name,ext:(f.name.split('.').pop()||'').slice(0,4).toUpperCase(),size:fmtSize(f.size),path}}).select().single());
-      if(r){onMsg({eventType:'INSERT',new:r});toast('Archivo compartido en el chat');}}
-    return;}
+      if(r){onMsg({eventType:'INSERT',new:r});toast('Archivo compartido en el chat');}}}
+$('#file-in').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';
+  const k=chatKey();
+  if(k&&files.length){await sendChatFiles(k,files);return;}
   addUploads(files);
+});
+/* pegar imágenes o archivos copiados en el chat */
+const EXT_BY_TYPE={'image/png':'png','image/jpeg':'jpg','image/gif':'gif','image/webp':'webp'};
+function pastedName(f,i){const d=new Date(),z=n=>String(n).padStart(2,'0');const stamp=`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+  const generic=!f.name||/^image\.(png|jpe?g|gif|webp)$/i.test(f.name);if(!generic)return f;
+  const ext=EXT_BY_TYPE[f.type]||(f.name.split('.').pop()||'png');return new File([f],`imagen-${stamp}${i?'-'+(i+1):''}.${ext}`,{type:f.type});}
+document.addEventListener('paste',e=>{
+  const k=chatKey();if(!k||!sb)return;
+  const t=e.target,inChat=t&&t.closest&&t.closest('form.composer[data-form="chat"]');
+  if(!inChat&&t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"],.modal,#modal'))return;
+  const cd=e.clipboardData;if(!cd)return;
+  let files=[...(cd.files||[])];
+  if(!files.length)files=[...(cd.items||[])].filter(it=>it.kind==='file').map(it=>it.getAsFile()).filter(Boolean);
+  if(!files.length)return;
+  if(cd.getData('text/plain').trim()&&files.every(f=>/^image\//.test(f.type)))return; // texto copiado de Word/Excel: pegar el texto, no la captura
+  e.preventDefault();sendChatFiles(k,files.map(pastedName));
 });
 window.addEventListener('hashchange',()=>{state.folder=null;state.adding=false;setDrawer(false);closeSearch();$('#pop').hidden=true;render();view.scrollTop=0;});
 
