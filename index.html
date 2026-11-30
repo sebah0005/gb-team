@@ -1207,19 +1207,20 @@ function viewIdeas(){
   return `<div class="page">${tabs}${head}${body}</div>`;
 }
 
-function kcard(t,showProj){return `<div class="kcard ${t.col==='done'?'done':''}" draggable="true" data-id="${t.id}"><button class="kt" data-act="task-edit" data-id="${t.id}">${esc(t.t)}</button><div class="km">${showProj?`<span class="pill">${pname(t.p)}</span>`:''}${av(t.who,22)}<span class="sm muted">${usr(t.who).name}</span>${duePill(t,false)}</div>${t.col!=='done'?`<button class="kmove" data-act="advance" data-id="${t.id}" aria-label="Mover ${esc(t.t)} a la siguiente columna">${ic('right')}</button>`:''}</div>`;}
+function kcard(t,showProj){return `<div class="kcard ${t.col==='done'?'done':''}" draggable="true" data-id="${t.id}"><button class="kt" data-act="task-edit" data-id="${t.id}">${esc(t.t)}</button><div class="km">${showProj?`<span class="pill">${pname(t.p)}</span>`:''}${t.who?`${av(t.who,22)}<span class="sm muted">${usr(t.who).name}</span>`:`<span class="sm muted">Sin asignar</span><button class="pill sage" data-act="task-claim" data-id="${t.id}">Me la quedo</button>`}${duePill(t,false)}</div>${t.col!=='done'?`<button class="kmove" data-act="advance" data-id="${t.id}" aria-label="Mover ${esc(t.t)} a la siguiente columna">${ic('right')}</button>`:''}</div>`;}
 function viewTareas(p){
   let ts=TASKS.filter(t=>!p||t.p===p.id);
   if(!p&&state.tp!=='todas')ts=ts.filter(t=>t.p===state.tp);
   if(state.tf==='mias')ts=ts.filter(t=>t.who===state.me);
+  if(state.tf==='libres')ts=ts.filter(t=>!t.who);
   if(state.tf==='vencidas')ts=ts.filter(t=>t.due==='vencida'&&t.col!=='done');
   const cols=[['todo','Por hacer'],['doing','En progreso'],['review','En revisión'],['done','Hecho']];
   return `<div class="page wide"><div class="page-h"><div><h2>${p?'Tablero de tareas':'Todas las tareas'}</h2><p class="muted sm">Arrastra las tarjetas entre columnas o usa la flecha. Toca el nombre de una tarea para editarla.${p?' El avance de cada fase sale de lo que llega a Hecho.':''}</p></div>
-  <div class="row gap wrap"><div class="seg-ctl">${[['todas','Todas'],['mias','Mis tareas'],['vencidas','Vencidas']].map(([k,l])=>`<button class="${state.tf===k?'on':''}" data-act="tf" data-k="${k}">${l}</button>`).join('')}</div>
+  <div class="row gap wrap"><div class="seg-ctl">${[['todas','Todas'],['mias','Mis tareas'],['libres','Sin asignar'],['vencidas','Vencidas']].map(([k,l])=>`<button class="${state.tf===k?'on':''}" data-act="tf" data-k="${k}">${l}</button>`).join('')}</div>
   ${p?'':`<select id="tp" class="sel" aria-label="Filtrar por proyecto">${[['todas','Todos los proyectos'],...PROJECTS.map(x=>[x.id,x.name])].map(([k,l])=>`<option value="${k}" ${state.tp===k?'selected':''}>${esc(l)}</option>`).join('')}</select>`}
   <button class="btn fill sm" data-act="task-new">${ic('plus')}Nueva tarea</button></div></div>
   <div class="kanban">${cols.map(([k,l])=>{const cs=ts.filter(t=>t.col===k);return `<section class="kcol" data-col="${k}"><h3><span>${l}</span><span class="pxf">${cs.length}</span></h3>
-   ${k==='todo'&&state.adding?`<form class="kadd" data-form="task"><input id="newtask" placeholder="Nombre de la tarea" autocomplete="off" aria-label="Nombre de la tarea" required><div class="row gap"><select id="newwho" aria-label="Responsable">${memberOpts(state.me)}</select><input id="newdue" type="date" aria-label="Fecha límite"></div><div class="row gap"><button class="btn fill sm" type="submit">Añadir</button><button class="btn sm" type="button" data-act="task-cancel">Cancelar</button></div></form>`:''}
+   ${k==='todo'&&state.adding?`<form class="kadd" data-form="task"><input id="newtask" placeholder="Nombre de la tarea" autocomplete="off" aria-label="Nombre de la tarea" required><div class="row gap"><select id="newwho" aria-label="Responsable">${memberOpts(state.me,true)}</select><input id="newdue" type="date" aria-label="Fecha límite"></div><div class="row gap"><button class="btn fill sm" type="submit">Añadir</button><button class="btn sm" type="button" data-act="task-cancel">Cancelar</button></div></form>`:''}
    ${cs.map(t=>kcard(t,!p)).join('')||`<div class="kempty">${catSvg('',{sleep:true})}<span>Nada por aquí</span></div>`}</section>`;}).join('')}</div></div>`;
 }
 
@@ -1268,7 +1269,7 @@ function viewFases(p){
   <ol class="phases">${p.phases.map((ph,i)=>{const v=phasePct(p,i),ts=TASKS.filter(t=>t.p===p.id&&t.ph===i),dn=ts.filter(t=>t.col==='done').length;
    const status=v===100?'done':i===ci?'cur':'pend',lock=status==='pend'&&i===ci+1;
    const label={done:'Completada',cur:'En curso',pend:lock?'Espera la fase anterior':'Pendiente'}[status],cls={done:'sage',cur:'sky',pend:''}[status];
-   const who=[...new Set(ts.map(t=>t.who))];
+   const who=[...new Set(ts.map(t=>t.who).filter(Boolean))];
    return `<li class="phase ${status}"><span class="num">${i+1}</span><div class="ph-b"><div class="row between"><h3>${esc(ph.name)}</h3><span class="pill ${cls}">${lock?ic('lock','xs'):''}${label}</span></div><div class="bar"><b style="width:${v}%"></b></div><p class="sm muted">${ts.length?`${dn} de ${ts.length} tareas hechas`:'Sin tareas todavía'}${ph.desc?` · ${esc(ph.desc)}`:''}${who.length?` <span class="stack">${who.map(w=>av(w,20)).join('')}</span>`:''}</p></div></li>`;}).join('')}</ol>
   <div><button class="btn sm" data-act="phase-new">${ic('plus')}Nueva fase</button></div></div>`;
 }
@@ -1585,21 +1586,21 @@ const modalBtns=(extra)=>`<div class="row gap"><button class="btn fill sm" type=
 
 /* ---------- tareas ---------- */
 function phaseOpts(pid,sel){const p=proj(pid);return (p?p.phases:[]).map((ph,i)=>opt(i,`${i+1}. ${ph.name}`,i===sel)).join('');}
-function memberOpts(sel){return Object.entries(U).map(([k,u])=>opt(k,u.name+(u.pending?' (aún sin cuenta)':''),k===sel)).join('');}
+function memberOpts(sel,none){return (none?opt('','Sin asignar',!sel):'')+Object.entries(U).map(([k,u])=>opt(k,u.name+(u.pending?' (aún sin cuenta)':''),k===sel)).join('');}
 function taskModal(id){
   const t=TASKS.find(x=>x.id===id);if(!t)return;
   const projs=PROJECTS.some(p=>p.id===t.p)?PROJECTS:[...PROJECTS,{id:t.p,name:pname(t.p),phases:[]}];
   openModal('Editar tarea',`<form class="iform" data-form="task-edit" data-id="${t.id}">
   <label class="lbl">Tarea<input id="te-t" value="${esc(t.t)}" required maxlength="200"></label>
   <div class="row gap"><label class="lbl">Proyecto<select id="te-p">${projs.map(x=>opt(x.id,x.name,x.id===t.p)).join('')}</select></label><label class="lbl">Fase<select id="te-ph">${phaseOpts(t.p,t.ph)}</select></label></div>
-  <div class="row gap"><label class="lbl">Responsable<select id="te-who">${memberOpts(t.who)}</select></label><label class="lbl">Fecha límite<input id="te-due" type="date" value="${t.dueDate||''}"></label></div>
+  <div class="row gap"><label class="lbl">Responsable<select id="te-who">${memberOpts(t.who,true)}</select></label><label class="lbl">Fecha límite<input id="te-due" type="date" value="${t.dueDate||''}"></label></div>
   <div class="row gap"><label class="lbl">Columna<select id="te-col">${COLS.map(([k,l])=>opt(k,l,k===t.col)).join('')}</select></label><label class="chk"><input id="te-today" type="checkbox" ${t.today?'checked':''}> Marcar para hoy</label></div>
   ${modalBtns(`<button class="btn sm danger" type="button" data-act="task-del" data-id="${t.id}">Borrar</button>`)}</form>`);
   const ps=$('#te-p');if(ps)ps.addEventListener('change',()=>{$('#te-ph').innerHTML=phaseOpts(ps.value,0);});
 }
 async function saveTask(f){
   const id=+f.dataset.id,t=TASKS.find(x=>x.id===id);
-  const row={title:$('#te-t').value.trim(),project:$('#te-p').value,phase:+($('#te-ph').value||0),who:$('#te-who').value,due_date:$('#te-due').value||null,col:$('#te-col').value,today:$('#te-today').checked};
+  const row={title:$('#te-t').value.trim(),project:$('#te-p').value,phase:+($('#te-ph').value||0),who:$('#te-who').value||null,due_date:$('#te-due').value||null,col:$('#te-col').value,today:$('#te-today').checked};
   if(!row.title)return;
   if(t&&row.col!==t.col){row.prev_col=row.col==='done'?t.col:null;row.done_at=row.col==='done'?new Date().toISOString():null;}
   if(await db(sb.from('tasks').update(row).eq('id',id),'Tarea guardada')){if(t&&row.col==='done'&&t.col!=='done')logAct('completó',row.title);closeModal();await LOAD.tasks();render();}
@@ -2136,6 +2137,9 @@ const ACTS={
   'idea-del':async(b)=>{const i=IDEAS.find(x=>x.id===+b.dataset.id);if(!i||!confirm(`¿Borrar la idea "${i.t}" y sus comentarios?`))return;if(await db(sb.from('ideas').delete().eq('id',i.id),'Idea borrada')){IDEAS=IDEAS.filter(x=>x!==i);closeModal();render();}},
   'icomment-del':async(b)=>{const id=+b.dataset.id;if(!confirm('¿Borrar tu comentario?'))return;if(await db(sb.from('idea_comments').delete().eq('id',id))){await LOAD.comments();refreshComments();safeRender();}},
   'task-edit':(b)=>taskModal(+b.dataset.id),
+  'task-claim':async(b)=>{const t=TASKS.find(x=>x.id===+b.dataset.id);if(!t||t.who)return;
+    const r=await db(sb.from('tasks').update({who:state.me}).eq('id',t.id).is('who',null).select());if(!r)return;
+    toast(r.length?'La tarea es tuya':'Otro socio se la quedó antes');if(r.length)logAct('se quedó la tarea',t.t);await LOAD.tasks();render();},
   'task-del':async(b)=>{const t=TASKS.find(x=>x.id===+b.dataset.id);if(!t||!confirm(`¿Borrar la tarea "${t.t}"?`))return;if(await db(sb.from('tasks').delete().eq('id',t.id),'Tarea borrada')){TASKS=TASKS.filter(x=>x!==t);closeModal();render();}},
   'modal-close':()=>closeModal(),
   'sess-del':async(b)=>{if(!confirm('¿Borrar este informe? Los cambios que hizo en tareas e ideas se mantienen.'))return;if(await db(sb.from('sessions').delete().eq('id',+b.dataset.id),'Informe borrado')){await LOAD.sessions();render();}},
@@ -2268,7 +2272,7 @@ document.addEventListener('submit',e=>{
     if(await db(sb.from('pins').insert({title:t,detail:$('#pi-d').value.trim()}),'Fijado')){closeModal();await LOAD.pins();renderRail();}})();return;}
   if(kind==='chat'){const ta=f.querySelector('textarea');const v=ta.value;const k=f.dataset.key;const st=(state.staged[k]||[]);if(!v.trim()&&!st.length)return;ta.value='';ta.style.height='auto';state.drafts[ta.id]='';if(st.length)sendStaged(k,v);else sendChat(k,v);}
   else if(kind==='asist'){const ta=f.querySelector('textarea');const v=ta.value;ta.value='';state.drafts[ta.id]='';ask(v);}
-  else if(kind==='task'){(async()=>{const v=$('#newtask').value.trim(),who=$('#newwho').value,due=$('#newdue').value||null;
+  else if(kind==='task'){(async()=>{const v=$('#newtask').value.trim(),who=$('#newwho').value||null,due=$('#newdue').value||null;
     const pid=R.proj?R.proj.id:(state.tp!=='todas'?state.tp:(PROJECTS[0]&&PROJECTS[0].id));const p=proj(pid);
     if(v&&p){const r=await db(sb.from('tasks').insert({title:v,project:pid,phase:curPhase(p),who,due_date:due}).select().single());if(r){if(!TASKS.some(x=>x.id===r.id))TASKS.push(mapTask(r));toast(`Tarea añadida en ${p.name}`);}}
     else if(!p)toast('Primero crea un proyecto');

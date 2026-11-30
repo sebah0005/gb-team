@@ -25,6 +25,7 @@ Web: https://sebah0005.github.io/gb-team/ (se puede instalar como app en el móv
 | `supabase/6_crear_proyectos.sql` | Claude puede crear proyectos desde el informe. |
 | `supabase/7_arreglo_proyectos.sql` | Arreglo: proyecto y tareas en un solo informe. |
 | `supabase/8_pizarron.sql` | v0.7: pizarrón compartido (trazos guardados, solo socios). |
+| `supabase/9_tareas_sin_asignar.sql` | v0.8: tareas sin responsable, con el botón "Me la quedo". |
 | `supabase/functions/asistente/index.ts` | Función del asistente Claude. |
 | `supabase/functions/gbteam-mcp/index.ts` | Conector MCP para que Claude en claude.ai lea y actualice los datos de GB Team. |
 | `claude/actualizar-gbteam/SKILL.md` | Habilidad para Claude Code / app de Claude: "actualiza GB Team". |
