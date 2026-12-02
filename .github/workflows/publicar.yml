@@ -50,5 +50,7 @@ jobs:
           [ -f pizarron.html ] && cp pizarron.html _site/ || true
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
+      - name: Esperar a que GitHub registre el paquete
+        run: sleep 10
       - id: deploy
         uses: actions/deploy-pages@v4

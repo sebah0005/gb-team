@@ -6,7 +6,23 @@ Web: https://sebah0005.github.io/gb-team/ (se puede instalar como app en el móv
 
 ## Cómo funciona
 
-- **Página:** `index.html`, publicada en GitHub Pages por la acción `.github/workflows/publicar.yml`: en cada push a `main` revisa el código (`node scripts/check.mjs`) y solo publica si está bien. `manifest.webmanifest`, `sw.js` e `icons/` la hacen instalable.
+- **Código de la web:** `index.html` (solo la estructura), `css/app.css` (estilos) y `js/` (el código, por secciones):
+
+  | Archivo | Qué tiene |
+  |---|---|
+  | `js/01-iconos.js` | Iconos. |
+  | `js/02-arte.js` | Arte generativo (semitono, ASCII, tinta). |
+  | `js/03-datos.js` | Estado, datos cargados, cálculos y piezas pequeñas. |
+  | `js/04-vistas.js` | Vistas: inicio, chat, ideas, tareas, calendario, proyecto, panel… |
+  | `js/05-marco.js` | Menú lateral, barra superior y `render()`. |
+  | `js/06-supabase.js` | Sesión, carga de datos y tiempo real. |
+  | `js/07-ventanas-avisos.js` | Ventanas, hilos, comentarios, avisos (también los push) y app instalable. |
+  | `js/08-sesiones-claude.js` | Sesiones de trabajo y claves para Claude. |
+  | `js/09-pizarron.js` | Pizarrón compartido. |
+  | `js/10-acciones.js` | Botones (`ACTS`), formularios, eventos y arranque (`boot()`). |
+
+  Se cargan en ese orden y comparten el mismo ámbito global (no son módulos). Si añades un archivo, ponlo también en `index.html` y en `SHELL` de `sw.js`.
+- **Publicación:** GitHub Pages por la acción `.github/workflows/publicar.yml`: en cada push a `main` revisa el código (`node scripts/check.mjs`) y solo publica si está bien. `manifest.webmanifest`, `sw.js` e `icons/` la hacen instalable.
 - **Datos:** Supabase (base de datos, inicio de sesión, tiempo real y archivos). La conexión está en `config.js`.
   La clave de `config.js` es la *publishable*, pensada para ir en la web. Lo que protege los datos son las reglas de seguridad (RLS).
 - **Acceso:** cada socio crea su cuenta desde la app con "Crear mi cuenta". Solo funcionan los correos de la lista de socios (`public.allowed_members`).

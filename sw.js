@@ -1,9 +1,10 @@
 // GB Team · service worker
 // Guarda la "carcasa" de la app para que abra rápido e incluso sin conexión.
 // Los datos siempre vienen de Supabase (no se guardan aquí).
-const CACHE = 'gbteam-v9';
+const CACHE = 'gbteam-v10';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/favicon.svg'];
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/favicon.svg',
+  './css/app.css', './js/01-iconos.js', './js/02-arte.js', './js/03-datos.js', './js/04-vistas.js', './js/05-marco.js', './js/06-supabase.js', './js/07-ventanas-avisos.js', './js/08-sesiones-claude.js', './js/09-pizarron.js', './js/10-acciones.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
