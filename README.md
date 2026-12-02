@@ -162,3 +162,22 @@ En **Ajustes → Notificaciones**, cada socio pulsa "Recibir avisos con la app c
 - Los disparadores de `12_avisos_push.sql` llaman a la función `avisos-push`, que usa las claves VAPID guardadas como secretos (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`) y un secreto compartido (`PUSH_SECRET` en la función y `gbteam_push_secret` en el Vault).
 - La clave pública VAPID también está en `config.js`. Si se cambian las claves VAPID, hay que cambiarla allí y cada socio tiene que volver a activar los avisos.
 - **Apagarlos para todos:** `drop trigger push_messages on public.messages; drop trigger push_ideas on public.ideas; drop trigger push_tasks_ins on public.tasks; drop trigger push_tasks_upd on public.tasks;` (vuelve a ejecutar `12_avisos_push.sql` para encenderlos).
+
+## Cómo trabajar en el código
+
+`main` es lo que está publicado, así que los cambios entran por **pull request** (regla del repositorio). La revisión automática tiene que pasar; no hace falta que nadie apruebe, así que cada quien puede fusionar su propio PR. Solo el dueño del repositorio (Sebastian) puede subir directo a `main`.
+
+```powershell
+git pull
+git switch -c mi-cambio
+# … cambios …
+node scripts/check.mjs
+git add -A
+git commit -m "Qué cambia"
+git push -u origin mi-cambio
+gh pr create --fill
+```
+
+Cuando el PR muestre la revisión en verde, pulsa **Merge** en GitHub: se publica solo en 1–2 minutos. Si la revisión sale en rojo, el detalle está en el PR → **Details**.
+
+Si cambias la base de datos, guarda el SQL como un archivo nuevo numerado en `supabase/` (`13_…sql`) y apúntalo en la tabla de arriba.
