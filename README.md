@@ -6,7 +6,7 @@ Web: https://sebah0005.github.io/gb-team/ (se puede instalar como app en el móv
 
 ## Cómo funciona
 
-- **Página:** `index.html`, publicada con GitHub Pages desde la rama `main`. `manifest.webmanifest`, `sw.js` e `icons/` la hacen instalable.
+- **Página:** `index.html`, publicada en GitHub Pages por la acción `.github/workflows/publicar.yml`: en cada push a `main` revisa el código (`node scripts/check.mjs`) y solo publica si está bien. `manifest.webmanifest`, `sw.js` e `icons/` la hacen instalable.
 - **Datos:** Supabase (base de datos, inicio de sesión, tiempo real y archivos). La conexión está en `config.js`.
   La clave de `config.js` es la *publishable*, pensada para ir en la web. Lo que protege los datos son las reglas de seguridad (RLS).
 - **Acceso:** cada socio crea su cuenta desde la app con "Crear mi cuenta". Solo funcionan los correos de la lista de socios (`public.allowed_members`).
@@ -26,7 +26,12 @@ Web: https://sebah0005.github.io/gb-team/ (se puede instalar como app en el móv
 | `supabase/7_arreglo_proyectos.sql` | Arreglo: proyecto y tareas en un solo informe. |
 | `supabase/8_pizarron.sql` | v0.7: pizarrón compartido (trazos guardados, solo socios). |
 | `supabase/9_tareas_sin_asignar.sql` | v0.8: tareas sin responsable, con el botón "Me la quedo". |
+| `supabase/10_panel_proyectos.sql` | v0.8: pestaña Panel de cada proyecto (enlaces a sus paneles de administración). |
+| `supabase/11_copias_seguridad.sql` | v0.8: copia de seguridad semanal (necesita la función `copia-seguridad`). |
+| `supabase/12_avisos_push.sql` | v0.8: avisos con la app cerrada (necesita la función `avisos-push`). |
 | `supabase/functions/asistente/index.ts` | Función del asistente Claude. |
+| `supabase/functions/copia-seguridad/index.ts` | Guarda cada domingo todas las tablas en el almacén privado `copias`. |
+| `supabase/functions/avisos-push/index.ts` | Envía los avisos con la app cerrada (Web Push). |
 | `supabase/functions/gbteam-mcp/index.ts` | Conector MCP para que Claude en claude.ai lea y actualice los datos de GB Team. |
 | `claude/actualizar-gbteam/SKILL.md` | Habilidad para Claude Code / app de Claude: "actualiza GB Team". |
 
@@ -114,3 +119,30 @@ Después, esa persona entra en la web y pulsa "Crear mi cuenta". Cuando estéis 
 
 - Archivos: 1 GB en total y 50 MB por archivo.
 - Los avisos llegan mientras la app está abierta (aunque sea en segundo plano); no hay avisos con la app completamente cerrada.
+
+## Antes de publicar
+
+Cada push a `main` se revisa solo. Para revisarlo tú antes de subir:
+
+```powershell
+node scripts/check.mjs
+```
+
+Comprueba la sintaxis de todo el JavaScript y que existan los archivos que cargan `index.html` y `sw.js`. Si falla, GitHub no publica y la web se queda como estaba (el error sale en la pestaña **Actions** del repositorio).
+
+## Copias de seguridad
+
+Cada domingo a las 08:00 (UTC) la función `copia-seguridad` guarda todas las tablas en `copias/gbteam-AAAA-MM-DD.json` (almacén privado de Supabase) y deja solo las 8 últimas. No incluye los archivos subidos ni las contraseñas de inicio de sesión.
+
+- **Ver o descargar una copia:** Supabase → Storage → `copias`.
+- **Recuperar algo:** abre el JSON, busca la tabla (por ejemplo `tareas` → `"tasks"`) y vuelve a insertar las filas que falten desde el SQL Editor. Pide ayuda a Claude con el archivo y lo que se borró.
+- **Cambiar el secreto:** genera uno nuevo y guárdalo en los dos sitios a la vez: secreto `BACKUP_SECRET` de la función (`npx supabase secrets set --remote=jbwyjvtqttuxxahxqqgn --env-file …`) y `gbteam_backup_secret` del Vault (`select vault.update_secret(id, 'NUEVO') from vault.decrypted_secrets where name = 'gbteam_backup_secret';`).
+- **Apagarla:** `select cron.unschedule('gbteam-copia-semanal');`
+
+## Avisos con la app cerrada
+
+En **Ajustes → Notificaciones**, cada socio pulsa "Recibir avisos con la app cerrada" en cada dispositivo. En iPhone hay que instalar antes GB Team en la pantalla de inicio. Avisan de menciones, mensajes, tareas asignadas, tareas libres e ideas, según lo que marque cada uno.
+
+- Los disparadores de `12_avisos_push.sql` llaman a la función `avisos-push`, que usa las claves VAPID guardadas como secretos (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`) y un secreto compartido (`PUSH_SECRET` en la función y `gbteam_push_secret` en el Vault).
+- La clave pública VAPID también está en `config.js`. Si se cambian las claves VAPID, hay que cambiarla allí y cada socio tiene que volver a activar los avisos.
+- **Apagarlos para todos:** `drop trigger push_messages on public.messages; drop trigger push_ideas on public.ideas; drop trigger push_tasks_ins on public.tasks; drop trigger push_tasks_upd on public.tasks;` (vuelve a ejecutar `12_avisos_push.sql` para encenderlos).

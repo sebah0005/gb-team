@@ -1,7 +1,7 @@
 // GB Team · service worker
 // Guarda la "carcasa" de la app para que abra rápido e incluso sin conexión.
 // Los datos siempre vienen de Supabase (no se guardan aquí).
-const CACHE = 'gbteam-v8';
+const CACHE = 'gbteam-v9';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/favicon.svg'];
 
@@ -27,6 +27,18 @@ self.addEventListener('fetch', (e) => {
       return res;
     }).catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
   );
+});
+
+// Avisos con la app cerrada (los envía la función avisos-push de Supabase).
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'GB Team', {
+    body: String(d.body || '').slice(0, 180),
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+    tag: d.tag || undefined, renotify: !!d.tag,
+    data: { url: d.url || './' },
+  }));
 });
 
 // Al tocar un aviso, abre la app en la sección correspondiente.

@@ -190,7 +190,7 @@ h1,h2,h3{font-family:var(--f-display);margin:0;font-weight:500;letter-spacing:-.
 /* ---------- home ---------- */
 .home{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
 .home>*{grid-column:span 12}
-.c-tasks{grid-column:span 7} .c-meet{grid-column:span 5} .c-act{grid-column:span 7} .c-ideas{grid-column:span 5}
+.c-tasks{grid-column:span 7} .c-meet{grid-column:span 5} .c-free{grid-column:span 12} .c-act{grid-column:span 7} .c-ideas{grid-column:span 5}
 .hello{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:4px 2px 8px}
 .hello-t{font-size:clamp(30px,4vw,46px);font-weight:500;letter-spacing:-.04em;line-height:1.05;margin:8px 0}
 .hello-t em{font-style:normal;color:var(--acc)}
@@ -330,6 +330,12 @@ h1,h2,h3{font-family:var(--f-display);margin:0;font-weight:500;letter-spacing:-.
 .life .sm{color:var(--faint);font-size:11.5px}
 .ideas{display:flex;flex-direction:column;gap:12px}
 .ideas-proj{display:flex;flex-direction:column;gap:10px}
+.panels{display:flex;flex-direction:column;gap:12px}
+.push-box{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:12px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.panel-c{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.panel-i{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--line-2);display:grid;place-items:center;color:var(--muted)}
+.panel-b{flex:1;min-width:140px}
+.panel-b h3{font-size:16px;font-weight:500}
 .ideas-proj+.ideas-proj{margin-top:10px}
 .idea{display:flex;gap:16px;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 .vote{flex:none;width:52px;height:62px;border-radius:12px;border:1px solid var(--line-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted)}
@@ -542,7 +548,7 @@ h1,h2,h3{font-family:var(--f-display);margin:0;font-weight:500;letter-spacing:-.
 /* ---------- responsive ---------- */
 @media (max-width:1240px){.rail{display:none}}
 @media (max-width:1060px){
-  .c-tasks,.c-meet,.c-act,.c-ideas{grid-column:span 12}
+  .c-tasks,.c-meet,.c-free,.c-act,.c-ideas{grid-column:span 12}
   .kanban{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cal-wrap,.files-f,.notes{grid-template-columns:minmax(0,1fr)}
   .asst{grid-template-columns:minmax(0,1fr)}
@@ -1066,7 +1072,8 @@ const usr=id=>U[String(id)]||NOBODY;
 const NOTIF_SETTINGS=[
  {t:'Te mencionan',d:'@tú o @todos',on:true},{t:'Mensajes nuevos',d:'Cualquier mensaje de otro socio',on:false},
  {t:'Te asignan una tarea',d:'Inmediata',on:true},{t:'Tarea por vencer',d:'La víspera y el mismo día',on:true},
- {t:'Ideas nuevas',d:'Cuando alguien propone una idea',on:true},{t:'Reunión próxima',d:'1 hora antes',on:true}
+ {t:'Ideas nuevas',d:'Cuando alguien propone una idea',on:true},{t:'Reunión próxima',d:'1 hora antes',on:true},
+ {t:'Tareas libres',d:'Cuando aparece una tarea sin asignar',on:true}
 ];
 const TPL={
  videojuego:{name:'Videojuego',phases:['Idea y diseño','Modelado','Animaciones','Programación y pruebas','Lanzamiento']},
@@ -1083,7 +1090,7 @@ const ANSWERS={
 };
 const DEFAULT_ANSWER='Buena pregunta. Te respondo en texto: divide el tema en 3 pasos pequeños, asigna cada uno a un socio y ponle fecha en Tareas. Recuerda que no creo documentos ni modifico nada de GB Team.';
 const REPLIES=['¡Va! Lo reviso en un rato.','Anotado.','Perfecto, gracias por avisar.','Me parece bien 👍','Dale, lo vemos en la reunión.'];
-const TABS=[['resumen','Resumen'],['chat','Chat'],['tareas','Tareas'],['fases','Fases'],['sesiones','Sesiones'],['archivos','Archivos'],['notas','Notas']];
+const TABS=[['resumen','Resumen'],['chat','Chat'],['tareas','Tareas'],['fases','Fases'],['sesiones','Sesiones'],['archivos','Archivos'],['notas','Notas'],['panel','Panel']];
 const TITLES={inicio:'Inicio',chat:'Chat general',ideas:'Ideas',tareas:'Tareas',calendario:'Calendario',asistente:'Asistente Claude',ajustes:'Ajustes',pizarron:'Pizarrón',proyectos:'Proyectos',mas:'Más',pendiente:'Proyecto pendiente',archivado:'Archivado'};
 const STAGE_NAMES=['Boceto','Prototipo','Beta','Listo'];
 const QUIPS=['miau.','sudo dame-comida','uso arch, btw','compilando ronroneos…','git commit -m "siesta"','404: croquetas no encontradas','rm -rf /pendientes ✓','ya casi, ya casi'];
@@ -1135,11 +1142,15 @@ function viewInicio(){
   const mode=h>=7&&h<17?'day':h>=17&&h<19?'dusk':'night';
   const MODE_L={day:'día',dusk:'atardecer',night:'noche'};
   const ideas=[...IDEAS].sort((a,b)=>b.votes.length-a.votes.length).slice(0,3);
+  const in7=(()=>{const d=new Date();d.setDate(d.getDate()+6);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;})();
+  const byDue=(a,b)=>(a.col==='done')-(b.col==='done')||(a.dueDate||'9999').localeCompare(b.dueDate||'9999');
+  const week=TASKS.filter(t=>t.who===state.me&&(isToday(t)||(t.dueDate&&t.dueDate<=in7&&(t.col!=='done'||t.dueDate>=TODAY)))).sort(byDue),weekLeft=week.filter(t=>t.col!=='done').length;
+  const free=TASKS.filter(t=>!t.who&&t.col!=='done'&&PROJECTS.some(p=>p.id===t.p)).sort(byDue);
   return `<div class="home">
   <header class="hello"><div><p class="eyebrow">${DOW_L[now.getDay()].slice(0,3)} ${pad(now.getDate())}.${pad(now.getMonth()+1)}.${now.getFullYear()} · ${online}/${nU} en línea</p><h1 class="hello-t">${greet}, <em>${esc(me.name)}</em></h1><p class="muted">${left?`Tienes ${left} ${left===1?'tarea pendiente':'tareas pendientes'} hoy${meetTxt}.`:`No tienes pendientes para hoy.${meet?` Reunión ${whenLabel(meet.d)}${meet.hora?` a las ${meet.hora}`:''}.`:''}`}</p></div>
    <div class="scope brk" title="Hora actual"><img src="${moonSrc(mode)}" alt="${mode==='day'?'Sol':'Luna'} de esta hora"><div><span class="eyebrow">hora local</span><span class="clock" id="clock">${clock()}</span><span class="coord">obj: ${mode==='day'?'sol':'luna'} · ${MODE_L[mode]}</span></div></div></header>
-  <section class="card c-tasks"><div class="card-h"><h2>Mis tareas de hoy</h2><span class="pxf count">${mine.length-left}/${mine.length}</span><a class="link" href="#tareas">Ver todas</a></div>
-   ${mine.length?`<ul class="tlist">${mine.map(taskRow).join('')}</ul>`:empty('Nada para hoy. Disfruta el día.')}</section>
+  <section class="card c-tasks"><div class="card-h"><h2>Mis tareas de la semana</h2><span class="pxf count">${week.length-weekLeft}/${week.length}</span><a class="link" href="#tareas" data-act="tf-mias">Ver todas</a></div>
+   ${week.length?`<ul class="tlist">${week.map(taskRow).join('')}</ul>`:empty('Nada para esta semana. Mira las tareas libres.')}</section>
   <section class="card c-meet"><div class="card-h"><h2>Próxima reunión</h2>${meet?`<span class="pill sky">${whenLabel(meet.d)}</span>`:''}</div>
    ${meet?`<p class="meet-t">${esc(meet.t)}</p><p class="muted sm">${esc(meetLong)}</p>
    <ul class="agenda"><li>Avances de cada proyecto</li><li>Reparto del mes</li><li>Ideas nuevas para votar</li></ul>`:`<p class="muted sm">No hay reuniones programadas. Añade una en <a class="link" href="#calendario">Calendario</a></p>`}
@@ -1149,6 +1160,9 @@ function viewInicio(){
     ${PROJECTS.map((p,i)=>{const pc=projPct(p),ci=curPhase(p),st=stage(pc);return `<a class="spec" href="#${p.id}-resumen"><div class="spec-top"><span class="spec-box brk"><span class="coord">x: ${412+i*137} y: ${96+i*41}</span><img src="${projSpec(p)}" alt="Escaneo de ${esc(p.name)}: ${pc}%"></span><span class="spec-tag"><span class="o">object (${i+1})</span><span>${p.id}.obj</span><span class="o">${pc<100?'escaneando':'completo'}</span></span></div><span class="lab-t">${esc(p.name)}</span><span class="lab-m">Fase ${ci+1} de ${p.phases.length} · ${esc(p.phases[ci].name)}</span>${seg(p)}<span class="lab-f"><span class="pxf">${pc}%</span><span class="stage">${STAGE_NAMES[st]}</span></span></a>`;}).join('')}
     <button class="cat-wrap" data-act="cat" aria-label="Acariciar a Michi, el gato de GB Team"><span class="bubble" id="bubble">${catLine()}</span>${catSvg('cat boil',{id:'cat'})}</button>
    </div></section>
+  ${free.length?`<section class="card c-free"><div class="card-h"><h2>Tareas libres</h2><span class="pxf count">${free.length}</span><a class="link" href="#tareas" data-act="tf-libres">Ver todas</a></div>
+   <ul class="tlist">${free.slice(0,5).map(t=>`<li class="trow"><div class="trow-m"><button class="trow-t" data-act="task-edit" data-id="${t.id}">${esc(t.t)}</button><span class="trow-p">${pname(t.p)}</span></div>${duePill(t)}<button class="pill sage" data-act="task-claim" data-id="${t.id}">Me la quedo</button></li>`).join('')}</ul>
+   ${free.length>5?`<p class="sm muted">Y ${free.length-5} más sin asignar.</p>`:''}</section>`:''}
   <section class="card c-act"><div class="card-h"><h2>Actividad reciente</h2></div><ul class="act-list">${ACTIVITY.map(a=>`<li>${av(a.who,30)}<div><p><b>${esc(usr(a.who).name)}</b> ${actHtml(a.text)}</p><span class="sm faint">${a.ago}</span></div></li>`).join('')||'<li class="sm muted">Todavía no hay actividad.</li>'}</ul></section>
   <section class="card c-ideas"><div class="card-h"><h2>Ideas nuevas</h2><a class="link" href="#ideas">Tablero</a></div><ul class="mini-ideas">${ideas.length?'':'<li class="sm muted">Aún no hay ideas.</li>'}${ideas.map(i=>{const on=i.votes.includes(state.me);return `<li><span class="t">${esc(i.t)}</span><button class="pill ${on?'sage':''}" data-act="vote" data-id="${i.id}" aria-pressed="${on}">${ic('chevup','xs')}<span class="pxf">${i.votes.length}</span></button></li>`;}).join('')}</ul></section>
   </div>`;
@@ -1297,6 +1311,17 @@ function viewArchivos(p){
   <section class="card"><div class="card-h"><h2 class="eyebrow">Espacio</h2></div>${(()=>{const used=Object.values(FILES).flat().reduce((a,x)=>a+(x.bytes||0),0);return `<div class="mrow"><div class="row between sm"><span>Todos los proyectos</span><span class="pxf muted">${fmtSize(used)} / 1 GB</span></div><div class="bar"><b style="width:${Math.min(100,used/1e9*100).toFixed(1)}%"></b></div></div><p class="sm muted">Plan gratis de Supabase: 1 GB en total y 50 MB por archivo.</p>`;})()}</section></div></div>`;
 }
 
+const safeUrl=u=>{try{const x=new URL(String(u||''));return /^https?:$/.test(x.protocol)?x.href:'';}catch(e){return '';}};
+const hostOf=u=>{try{return new URL(u).host;}catch(e){return '';}};
+function viewPanel(p){
+  const ps=p.panels||[],pe=state.panelEdit,editing=pe&&pe.pid===p.id?pe.i:null;
+  const form=(i)=>{const x=i>=0?ps[i]:{name:'',url:''};return `<form class="card iform" data-form="panel" data-id="${p.id}" data-i="${i}"><h3>${i>=0?'Editar panel':'Añadir un panel'}</h3><label class="lbl">Nombre<input id="pa-n" value="${esc(x.name)}" required maxlength="60" placeholder="Ej.: Supabase, Firebase, Admin de la app"></label><label class="lbl">Enlace<input id="pa-u" type="url" value="${esc(x.url)}" required maxlength="500" placeholder="https://…"></label><div class="row gap"><button class="btn fill sm" type="submit">Guardar</button><button class="btn sm" type="button" data-act="panel-cancel">Cancelar</button>${i>=0?`<button class="btn sm danger" type="button" data-act="panel-del" data-id="${p.id}" data-i="${i}">Quitar</button>`:''}</div></form>`;};
+  return `<div class="page"><div class="page-h"><div><h2>Panel de administrador</h2><p class="muted sm">Accesos directos a los paneles donde se administra ${esc(p.name)}. Se abren en una pestaña nueva; cada quien entra con su propia cuenta.</p></div>
+  ${editing===null?`<button class="btn fill sm" data-act="panel-new">${ic('plus')}Añadir panel</button>`:''}</div>
+  ${editing===-1?form(-1):''}
+  ${ps.length?`<div class="panels">${ps.map((x,i)=>editing===i?form(i):`<article class="card panel-c"><div class="panel-i">${ic('sliders')}</div><div class="panel-b"><h3>${esc(x.name)}</h3><p class="sm muted">${esc(hostOf(x.url))}</p></div><div class="row gap"><button class="icon-btn sm" data-act="panel-edit" data-i="${i}" aria-label="Editar ${esc(x.name)}">${ic('edit')}</button><a class="btn fill sm" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">Abrir panel</a></div></article>`).join('')}</div>`
+   :editing===-1?'':empty('Este proyecto aún no tiene panel. Añade el enlace a su panel de administración.')}</div>`;
+}
 function viewNotas(p){
   const ns=NOTES[p.id]||[];const i=Math.max(0,Math.min(state.note,ns.length-1));const n=ns[i];
   return `<div class="page wide notes"><aside class="nlist"><div class="row between"><h2 class="eyebrow">Notas</h2><button class="icon-btn sm" data-act="note-new" aria-label="Nueva nota">${ic('plus')}</button></div>${ns.map((x,j)=>`<button class="nitem ${j===i?'on':''}" data-act="note" data-i="${j}"><b>${esc(x.t)}</b><span class="sm muted">${esc(usr(x.by).name)} · ${x.ago}</span></button>`).join('')}</aside>
@@ -1311,7 +1336,7 @@ function viewAjustes(){
    <div class="field"><span class="lbl">Estado</span><div class="seg-ctl">${Object.entries(ST_LABEL).map(([k,l])=>`<button class="${me.manual===k?'on':''}" data-act="setstatus" data-k="${k}">${l}</button>`).join('')}</div></div></section>
   <section class="card"><div class="card-h"><h2>Cuenta</h2></div><form class="iform" data-form="pass"><span class="lbl">Cambiar contraseña</span><input id="pw1" type="password" autocomplete="new-password" minlength="8" placeholder="Nueva contraseña (mínimo 8)" required aria-label="Nueva contraseña"><input id="pw2" type="password" autocomplete="new-password" minlength="8" placeholder="Repítela" required aria-label="Repite la contraseña"><div class="row gap"><button class="btn sm" type="submit">Cambiar contraseña</button><button class="btn sm" type="button" data-act="logout">Cerrar sesión</button></div></form></section>
   <section class="card"><div class="card-h"><h2>Notificaciones</h2></div>${!('Notification' in window)?'<p class="sm muted">Este navegador no admite avisos. En iPhone, instala primero GB Team en la pantalla de inicio y ábrela desde ahí.</p>':Notification.permission==='granted'?'<p class="sm muted">✓ Avisos activados en este dispositivo.</p>':Notification.permission==='denied'?'<p class="sm muted">Los avisos están bloqueados para esta web. Actívalos en los ajustes del navegador (icono del candado junto a la dirección).</p>':`<button class="btn fill sm" data-act="notif-perm">${ic('bell')}Activar avisos en este dispositivo</button>`}
-  <ul class="toggles">${NOTIF_SETTINGS.map((n,i)=>`<li><div><b>${n.t}</b><span class="sm muted">${n.d}</span></div><button class="tog" role="switch" aria-checked="${n.on}" data-act="notif" data-i="${i}" aria-label="${n.t}"></button></li>`).join('')}</ul><p class="sm muted">Los avisos llegan mientras GB Team esté abierta (aunque sea en segundo plano). En iPhone, solo con la app instalada en la pantalla de inicio.</p></section>
+  <ul class="toggles">${NOTIF_SETTINGS.map((n,i)=>`<li><div><b>${n.t}</b><span class="sm muted">${n.d}</span></div><button class="tog" role="switch" aria-checked="${n.on}" data-act="notif" data-i="${i}" aria-label="${n.t}"></button></li>`).join('')}</ul><div class="push-box">${!pushSupported()?'<p class="sm muted">Este navegador no admite avisos con la app cerrada. En iPhone, instala GB Team en la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrela desde ahí.</p>':state.pushOn?`<p class="sm">✓ Te llegan avisos aunque GB Team esté cerrada: menciones, mensajes, tareas asignadas, tareas libres e ideas (según lo que marques arriba).</p><button class="btn sm" data-act="push-off">Desactivar en este dispositivo</button>`:`<p class="sm muted">Activa los avisos con la app cerrada para enterarte de menciones, tareas e ideas aunque no tengas GB Team abierta.</p><button class="btn fill sm" data-act="push-on">${ic('bell')}Recibir avisos con la app cerrada</button>`}</div><p class="sm muted">Los avisos de "tarea por vencer" y "reunión próxima" llegan solo con GB Team abierta (aunque sea en segundo plano).</p></section>
   <section class="card"><div class="card-h"><h2>Conecta tu Claude</h2></div><p class="sm muted" style="margin-bottom:12px">Con una clave personal, tu Claude puede leer GB Team y subir el informe de cada sesión de trabajo a tu nombre: marca tareas como hechas, crea las nuevas, añade ideas, decisiones y fechas, y deja el resumen en <b>Sesiones</b>.</p>${tokensHtml()}</section>
   <section class="card"><div class="card-h"><h2>Efectos de cristal</h2></div><div class="seg-ctl">${[['full','Cristal completo'],['lite','Ligero']].map(([k,l])=>`<button class="${(document.documentElement.dataset.fx||'full')===k?'on':''}" data-act="setfx" data-k="${k}">${l}</button>`).join('')}</div><p class="sm muted" style="margin-top:10px">El modo ligero quita el desenfoque y todas las animaciones: útil en equipos lentos o para ahorrar batería. Se activa solo si el equipo va justo.</p></section>
   <section class="card install">${catSvg('boil')}<div><h2>Instala GB Team</h2>${installHtml()}</div></section></div>`;
@@ -1357,7 +1382,7 @@ function renderSide(){
   side.innerHTML=`<a class="brand" href="#inicio">${LOGO}<span><b>GB Team</b><small>v0.7.1 · ${Object.keys(U).length} socios · privado</small></span></a>
   <div class="side-scroll"><p class="sec">General</p>${gen.map(([href,l,i,b])=>`<a class="nav-i ${on(href)}" href="${href}">${ic(i)}<span>${l}</span>${b?`<span class="badge pxf">${b}</span>`:''}</a>`).join('')}
   <p class="sec">Proyectos activos</p>${PROJECTS.map(p=>{const open=R.proj===p,pc=projPct(p),uc=open?0:p.channels.reduce((a,c)=>a+(state.unread[p.id+'-'+c]||0),0);return `<a class="nav-i ${open&&R.tab==='resumen'?'on':''}" href="#${p.id}-resumen">${ring(pc)}<span>${esc(p.name)}</span>${uc?`<span class="badge pxf">${uc}</span>`:`<span class="pct pxf">${pc}%</span>`}</a>
-   ${open?`<div class="sub">${p.channels.map(c=>{const u=state.unread[p.id+'-'+c];return `<a class="nav-i ${R.tab==='chat'&&R.ch===c?'on':''}" href="#${p.id}-${c}">${ic('hash','xs')}<span>${chName(c)}</span>${u?`<span class="badge pxf">${u}</span>`:''}</a>`;}).join('')}${[['tareas','Tareas','check'],['fases','Fases','layers'],['sesiones','Sesiones','clock'],['archivos','Archivos','folder'],['notas','Notas','edit']].map(([k,l,i])=>`<a class="nav-i ${R.tab===k?'on':''}" href="#${p.id}-${k}">${ic(i,'xs')}<span>${l}</span></a>`).join('')}</div>`
+   ${open?`<div class="sub">${p.channels.map(c=>{const u=state.unread[p.id+'-'+c];return `<a class="nav-i ${R.tab==='chat'&&R.ch===c?'on':''}" href="#${p.id}-${c}">${ic('hash','xs')}<span>${chName(c)}</span>${u?`<span class="badge pxf">${u}</span>`:''}</a>`;}).join('')}${[['tareas','Tareas','check'],['fases','Fases','layers'],['sesiones','Sesiones','clock'],['archivos','Archivos','folder'],['notas','Notas','edit'],['panel','Panel','sliders']].map(([k,l,i])=>`<a class="nav-i ${R.tab===k?'on':''}" href="#${p.id}-${k}">${ic(i,'xs')}<span>${l}</span></a>`).join('')}</div>`
    :(p.channels.some(c=>state.unread[p.id+'-'+c])?'':'')}`;}).join('')}
   <p class="sec">Pendientes</p>${PENDING.map(x=>`<a class="nav-i ${on('#pendiente-'+x.id)}" href="#pendiente-${x.id}"><span class="seed"></span><span>${esc(x.name)}</span><span class="faint sm">idea</span></a>`).join('')||'<p class="sm faint" style="padding:4px 9px">Ninguno por ahora</p>'}
   <p class="sec">Archivados</p>${ARCHIVED.map(x=>`<a class="nav-i ${on('#archivo-'+x.id)}" href="#archivo-${x.id}">${ic('archive','xs')}<span>${esc(x.name)}</span></a>`).join('')}</div>
@@ -1377,7 +1402,7 @@ function renderMain(){
   if(!R.proj&&R.view==='pizarron'){if(!PZ.mounted||!view.querySelector('#pz-root')){PZ.unmount();view.className='view pz-mode';view.innerHTML=PZ.html();PZ.mount();}return;}
   if(PZ.mounted)PZ.unmount();
   let html,chat=false;
-  if(R.proj){const p=R.proj;switch(R.tab){case 'chat':html=viewChat(`${p.id}-${R.ch}`);chat=true;break;case 'tareas':html=viewTareas(p);break;case 'fases':html=viewFases(p);break;case 'archivos':html=viewArchivos(p);break;case 'notas':html=viewNotas(p);break;case 'sesiones':html=viewSesiones(p);break;default:html=viewResumen(p);}}
+  if(R.proj){const p=R.proj;switch(R.tab){case 'chat':html=viewChat(`${p.id}-${R.ch}`);chat=true;break;case 'tareas':html=viewTareas(p);break;case 'fases':html=viewFases(p);break;case 'archivos':html=viewArchivos(p);break;case 'notas':html=viewNotas(p);break;case 'sesiones':html=viewSesiones(p);break;case 'panel':html=viewPanel(p);break;default:html=viewResumen(p);}}
   else switch(R.view){case 'chat':html=viewChat('general');chat=true;break;case 'ideas':html=viewIdeas();break;case 'tareas':html=viewTareas(null);break;case 'calendario':html=viewCal();break;case 'asistente':html=viewAsist();chat=true;break;case 'ajustes':html=viewAjustes();break;case 'proyectos':html=viewProyectos();break;case 'mas':html=viewMas();break;case 'pendiente':html=viewPend(R.id);break;case 'archivado':html=viewArch(R.id);break;default:html=viewInicio();}
   view.className='view'+(chat?' chat-mode':'');view.innerHTML=html;
 }
@@ -1449,7 +1474,7 @@ const LOAD={
   tokens:async()=>{const {data,error}=await sb.from('api_tokens').select('id,label,hint,created_at,last_used_at').order('created_at');TOKENS=error?null:data;},
   pins:async()=>{const {data,error}=await sb.from('pins').select('*').order('created_at');PINS_DB=error?null:data.map(r=>({id:r.id,t:r.title,d:r.detail}));},
   projects:async()=>{const rows=await q(sb.from('projects').select('*').order('created_at'));PROJECTS=[];PENDING=[];ARCHIVED=[];FOLDERS={};
-    rows.forEach(r=>{const x={id:r.id,name:r.name,desc:r.descr,owners:r.owners||[],channels:(r.channels&&r.channels.length)?r.channels:['chat'],phases:Array.isArray(r.phases)?r.phases:[],folders:Array.isArray(r.folders)?r.folders:[]};
+    rows.forEach(r=>{const x={id:r.id,name:r.name,desc:r.descr,panels:Array.isArray(r.panels)?r.panels.filter(x=>x&&safeUrl(x.url)):[],owners:r.owners||[],channels:(r.channels&&r.channels.length)?r.channels:['chat'],phases:Array.isArray(r.phases)?r.phases:[],folders:Array.isArray(r.folders)?r.folders:[]};
       FOLDERS[r.id]=x.folders;
       if(r.status==='active'){if(!x.phases.length)x.phases=[{name:'Inicio'}];PROJECTS.push(x);}
       else if(r.status==='pending')PENDING.push(x);
@@ -1565,7 +1590,7 @@ async function enter(session){
   ONLINE.add(me);applyPresence();loadNotifPrefs();initUnread();
   state.asist=lsGet('asist',state.asist);
   sb.rpc('assistant_uses_today').then(({data})=>{if(typeof data==='number'){state.uses=data;if(R.view==='asistente')safeRender();}});
-  hideGate();render();startRealtime();setTimeout(reminderTick,5000);
+  hideGate();render();startRealtime();setTimeout(reminderTick,5000);pushCheck();
 }
 async function boot(){
   if(!window.supabase||!CFG.supabaseUrl||!CFG.supabaseKey){gate(`<p class="muted">Falta conectar Supabase.</p><p class="sm muted">${!window.supabase?'No se pudo cargar la librería de Supabase. Revisa tu conexión a internet.':'Rellena <code>config.js</code> con la URL y la clave del proyecto.'}</p>`);return;}
@@ -1681,6 +1706,28 @@ function markRead(k){if(!state.lastRead)return;state.lastRead[k]=new Date().toIS
 /* ---------- avisos del dispositivo ---------- */
 function loadNotifPrefs(){const s=lsGet('notif',null);if(Array.isArray(s))NOTIF_SETTINGS.forEach((n,i)=>{if(typeof s[i]==='boolean')n.on=s[i];});}
 const notifOn=i=>!!(NOTIF_SETTINGS[i]&&NOTIF_SETTINGS[i].on);
+/* ---------- avisos con la app cerrada (Web Push) ---------- */
+const PUSH_KINDS={0:'mencion',1:'mensaje',2:'asignada',4:'idea',6:'libre'};
+// si este dispositivo recibe avisos push, esos tipos los manda el servidor y aquí no se repiten
+const localOn=i=>notifOn(i)&&!(state.pushOn&&PUSH_KINDS[i]);
+const pushKinds=()=>Object.entries(PUSH_KINDS).filter(([i])=>notifOn(+i)).map(([,k])=>k);
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!!CFG.vapidPublicKey;
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0));};
+async function pushReg(){return SWREG||await navigator.serviceWorker.ready;}
+async function pushCheck(){if(!pushSupported())return;try{const s=await (await pushReg()).pushManager.getSubscription();state.pushOn=!!s;if(s)await pushSave(s);}catch(e){state.pushOn=false;}if(R.view==='ajustes')safeRender();}
+async function pushSave(s){const j=s.toJSON();const {error}=await sb.rpc('push_save',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_kinds:pushKinds()});if(error)console.warn('push_save',error.message);return !error;}
+async function pushOn(){
+  if(!pushSupported()){toast('Este dispositivo no admite avisos con la app cerrada');return;}
+  if(Notification.permission!=='granted'&&await Notification.requestPermission()!=='granted'){toast('Sin permiso para avisos');render();return;}
+  try{const reg=await pushReg();const s=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(CFG.vapidPublicKey)});
+    if(await pushSave(s)){state.pushOn=true;toast('Listo: te llegarán avisos aunque GB Team esté cerrada');}else toast('No se pudo guardar la suscripción');}
+  catch(e){console.warn(e);toast('No se pudieron activar: '+(e.message||e));}
+  render();
+}
+async function pushOff(){
+  try{const s=await (await pushReg()).pushManager.getSubscription();if(s){await sb.from('push_subscriptions').delete().eq('endpoint',s.endpoint);await s.unsubscribe();}}catch(e){console.warn(e);}
+  state.pushOn=false;toast('Avisos con la app cerrada desactivados en este dispositivo');render();
+}
 const canNotify=()=>'Notification' in window&&Notification.permission==='granted';
 async function notify(title,body,hash,force){
   if(!canNotify())return;if(!force&&!document.hidden&&document.hasFocus())return;
@@ -1691,16 +1738,18 @@ async function notify(title,body,hash,force){
 function notifyMsg(r){
   if(r.who===state.me||r.sys)return;const me=usr(state.me).name,k=r.channel,body=r.body||(r.file?'📎 '+r.file.name:'');
   const where=k==='general'?'#general':pname(k.split('-')[0]),hash=k==='general'?'#chat':'#'+k;
-  if(body&&(body.includes('@'+me)||body.includes('@todos'))){if(notifOn(0))notify(`${usr(r.who).name} te mencionó en ${where}`,body,hash);}
-  else if(notifOn(1)&&(document.hidden||chatKey()!==k))notify(`${usr(r.who).name} en ${where}`,body,hash);
+  if(body&&(body.includes('@'+me)||body.includes('@todos'))){if(localOn(0))notify(`${usr(r.who).name} te mencionó en ${where}`,body,hash);}
+  else if(localOn(1)&&(document.hidden||chatKey()!==k))notify(`${usr(r.who).name} en ${where}`,body,hash);
 }
 async function reloadTasksNotify(){
-  const before=new Set(TASKS.filter(t=>t.who===state.me).map(t=>t.id));await LOAD.tasks();
-  if(notifOn(2))TASKS.filter(t=>t.who===state.me&&!before.has(t.id)&&t.col!=='done').forEach(t=>notify('Te asignaron una tarea',`${t.t} · ${pname(t.p)}`,'#'+t.p+'-tareas'));
+  const before=new Set(TASKS.filter(t=>t.who===state.me).map(t=>t.id)),known=new Set(TASKS.map(t=>t.id));await LOAD.tasks();
+  const fresh=TASKS.filter(t=>!t.who&&t.col!=='done'&&!known.has(t.id));
+  if(localOn(6)&&fresh.length){const ps=[...new Set(fresh.map(t=>t.p))];notify(fresh.length===1?'Hay una tarea libre nueva':`Hay ${fresh.length} tareas libres nuevas`,fresh.length===1?`${fresh[0].t} · ${pname(fresh[0].p)}`:ps.map(pname).join(', '),ps.length===1?'#'+ps[0]+'-tareas':'#tareas');}
+  if(localOn(2))TASKS.filter(t=>t.who===state.me&&!before.has(t.id)&&t.col!=='done').forEach(t=>notify('Te asignaron una tarea',`${t.t} · ${pname(t.p)}`,'#'+t.p+'-tareas'));
 }
 async function reloadIdeasNotify(){
   const before=new Set(IDEAS.map(i=>i.id));await LOAD.ideas();
-  if(notifOn(4))IDEAS.filter(i=>!before.has(i.id)&&i.by!==state.me).forEach(i=>notify(`${usr(i.by).name} propuso una idea`,i.t,'#ideas'));
+  if(localOn(4))IDEAS.filter(i=>!before.has(i.id)&&i.by!==state.me).forEach(i=>notify(`${usr(i.by).name} propuso una idea`,i.t,'#ideas'));
 }
 function reminderTick(){
   if(!state.me||!canNotify())return;const now=new Date();
@@ -2146,6 +2195,11 @@ const ACTS={
   'idea-del':async(b)=>{const i=IDEAS.find(x=>x.id===+b.dataset.id);if(!i||!confirm(`¿Borrar la idea "${i.t}" y sus comentarios?`))return;if(await db(sb.from('ideas').delete().eq('id',i.id),'Idea borrada')){IDEAS=IDEAS.filter(x=>x!==i);closeModal();render();}},
   'icomment-del':async(b)=>{const id=+b.dataset.id;if(!confirm('¿Borrar tu comentario?'))return;if(await db(sb.from('idea_comments').delete().eq('id',id))){await LOAD.comments();refreshComments();safeRender();}},
   'task-edit':(b)=>taskModal(+b.dataset.id),
+  'panel-new':()=>{if(!R.proj)return;state.panelEdit={pid:R.proj.id,i:-1};render();const n=$('#pa-n');if(n)n.focus();},
+  'panel-edit':(b)=>{if(!R.proj)return;state.panelEdit={pid:R.proj.id,i:+b.dataset.i};render();},
+  'panel-cancel':()=>{state.panelEdit=null;render();},
+  'panel-del':async(b)=>{const p=proj(b.dataset.id);if(!p)return;const i=+b.dataset.i,x=p.panels[i];if(!x||!confirm(`¿Quitar el acceso a "${x.name}"? El panel en sí no se borra.`))return;
+    const panels=p.panels.filter((_,j)=>j!==i);if(await db(sb.from('projects').update({panels}).eq('id',p.id),'Acceso quitado')){p.panels=panels;state.panelEdit=null;render();}},
   'task-claim':async(b)=>{const t=TASKS.find(x=>x.id===+b.dataset.id);if(!t||t.who)return;
     const r=await db(sb.from('tasks').update({who:state.me}).eq('id',t.id).is('who',null).select());if(!r)return;
     toast(r.length?'La tarea es tuya':'Otro socio se la quedó antes');if(r.length)logAct('se quedó la tarea',t.t);await LOAD.tasks();render();},
@@ -2182,6 +2236,8 @@ const ACTS={
   install:async()=>{const e=state.installEvt;if(!e)return;e.prompt();await e.userChoice.catch(()=>{});state.installEvt=null;render();},
   'asist-clear':()=>{if(!confirm('¿Borrar la conversación con el asistente en este dispositivo?'))return;state.asist=[{bot:true,text:'Conversación borrada. ¿En qué te ayudo?'}];lsSet('asist',state.asist);render();},
   tf:(b)=>{state.tf=b.dataset.k;render();},
+  'tf-mias':()=>{state.tf='mias';state.tp='todas';if(location.hash==='#tareas')render();else location.hash='#tareas';},
+  'tf-libres':()=>{state.tf='libres';state.tp='todas';if(location.hash==='#tareas')render();else location.hash='#tareas';},
   tsort:(b)=>{state.ts=b.dataset.k;lsSet('tsort',state.ts);render();},
   'task-new':()=>{state.adding=true;render();const t=$('#newtask');if(t)t.focus();},
   'task-cancel':()=>{state.adding=false;render();},
@@ -2226,7 +2282,9 @@ const ACTS={
   'ev-new':()=>{state.evForm=true;render();const t=$('#ev-t');if(t)t.focus();},
   'ev-cancel':()=>{state.evForm=false;render();},
   'ev-del':async(b)=>{const e=EVENTS.find(x=>x.id===+b.dataset.id);if(!e||!confirm(`¿Borrar "${e.t}" del ${fmtDay(e.d)}?`))return;if(await db(sb.from('events').delete().eq('id',e.id),'Evento borrado')){EVENTS=EVENTS.filter(x=>x!==e);render();}},
-  notif:(b)=>{const n=NOTIF_SETTINGS[+b.dataset.i];n.on=!n.on;b.setAttribute('aria-checked',n.on);lsSet('notif',NOTIF_SETTINGS.map(x=>x.on));},
+  notif:(b)=>{const n=NOTIF_SETTINGS[+b.dataset.i];n.on=!n.on;b.setAttribute('aria-checked',n.on);lsSet('notif',NOTIF_SETTINGS.map(x=>x.on));if(state.pushOn)pushCheck();},
+  'push-on':()=>pushOn(),
+  'push-off':()=>pushOff(),
   cal:(b)=>{const d=+b.dataset.d;if(d===0){const n=new Date();state.cy=n.getFullYear();state.cm=n.getMonth();}else{const dt=new Date(state.cy,state.cm+d,1);state.cy=dt.getFullYear();state.cm=dt.getMonth();}render();},
   shortcut:(b)=>ask(b.dataset.s),
   copy:(b)=>{const t=state.asist[+b.dataset.i].text;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('Copiado'),()=>toast('No se pudo copiar; selecciona el texto'));}else toast('No se pudo copiar; selecciona el texto');},
@@ -2268,6 +2326,10 @@ document.addEventListener('submit',e=>{
   if(kind==='tok-new'){(async()=>{const {data,error}=await sb.rpc('gb_token_new',{p_label:$('#tok-l').value.trim()||'Claude'});if(error){toast('No se pudo crear: '+error.message);return;}
     await LOAD.tokens();document.activeElement&&document.activeElement.blur();render();tokenShown(data);})();return;}
   if(kind==='proj-edit'){saveProj(f);return;}
+  if(kind==='panel'){(async()=>{const p=proj(f.dataset.id);if(!p)return;const i=+f.dataset.i,name=$('#pa-n').value.trim(),url=safeUrl($('#pa-u').value.trim());
+    if(!name)return;if(!url){toast('El enlace tiene que empezar por https://');return;}
+    const panels=[...p.panels];if(i>=0)panels[i]={name,url};else panels.push({name,url});
+    if(await db(sb.from('projects').update({panels}).eq('id',p.id),'Panel guardado')){p.panels=panels;state.panelEdit=null;render();}})();return;}
   if(kind==='idea-edit'){(async()=>{const row={title:$('#ie-t').value.trim(),descr:$('#ie-d').value.trim(),tags:$('#ie-tags').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6)};if(!row.title)return;
     if(await db(sb.from('ideas').update(row).eq('id',+f.dataset.id),'Idea guardada')){closeModal();await LOAD.ideas();render();}})();return;}
   if(kind==='icomment'){(async()=>{const ta=$('#ic-t'),v=ta.value.trim();if(!v)return;ta.value='';

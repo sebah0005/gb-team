@@ -5,5 +5,7 @@
 // tener desactivados los registros públicos.
 window.GB_CONFIG = {
   supabaseUrl: 'https://jbwyjvtqttuxxahxqqgn.supabase.co',
-  supabaseKey: 'sb_publishable_o8j0313mX2KpFqRm6NMeng_6kHQ_arI'
+  supabaseKey: 'sb_publishable_o8j0313mX2KpFqRm6NMeng_6kHQ_arI',
+  // Clave pública VAPID de los avisos con la app cerrada (la privada solo está en Supabase)
+  vapidPublicKey: 'BByJlIOgVPNy7PZBYdZXi1jldoW-5_LOfTkzKR5fe-wn9lmxcXqQo3MXuDvRaOWbZnLEEsq80tJUpQDmDziztNg'
 };
